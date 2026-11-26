@@ -6,9 +6,13 @@ const bundle = readFileSync(bundlePath);
 const source = bundle.toString("utf8");
 const gzipBytes = gzipSync(bundle, { level: 9 }).byteLength;
 
+// Raised from 42_500 / 13_700 for the Midscroll options (height, behavior,
+// scroll progress and publisher limits on creative requests), which add
+// about 2.3 KB minified / 0.9 KB gzip. Turning Double Midscroll Single
+// Creative into a Midscroll preset should win part of this back.
 const limits = {
-    minifiedBytes: 42_500,
-    gzipBytes: 13_700
+    minifiedBytes: 44_500,
+    gzipBytes: 14_700
 };
 const forbiddenCompatibilityMarkers = [
     "highImpactJs",
