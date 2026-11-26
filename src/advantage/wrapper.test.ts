@@ -81,7 +81,7 @@ describe("active wrapper lifecycle configuration", () => {
         const wrapper = createWrapper();
         await expect(wrapper.morphIntoFormat("CUSTOM")).resolves.toBeUndefined();
         expect(format.setup).toHaveBeenCalledWith(
-            wrapper, undefined, expect.objectContaining({ closeButton: false })
+            wrapper, undefined, expect.objectContaining({ closeButton: false }), expect.anything()
         );
         await wrapper.reset();
         expect(format.reset).toHaveBeenCalledTimes(1);
@@ -102,15 +102,43 @@ describe("active wrapper lifecycle configuration", () => {
         const wrapper = createWrapper();
         await wrapper.morphIntoFormat("CUSTOM");
         expect(format.setup).toHaveBeenLastCalledWith(
-            wrapper, undefined, expect.objectContaining({ height: 70, closeButton: false })
+            wrapper, undefined, expect.objectContaining({ height: 70, closeButton: false }),
+            { publisherOptions: { height: 70, closeButton: false }, creativeOptions: {} }
         );
         await wrapper.reset();
         await wrapper.morphIntoFormat("CUSTOM", {
             type: "ADVANTAGE", action: "REQUEST_FORMAT", format: "CUSTOM", sessionID: "s", height: 50
         } as any);
         expect(format.setup).toHaveBeenLastCalledWith(
-            wrapper, undefined, expect.objectContaining({ height: 50, closeButton: false })
+            wrapper, undefined, expect.objectContaining({ height: 50, closeButton: false }),
+            {
+                publisherOptions: { height: 70, closeButton: false },
+                creativeOptions: { sessionID: "s", height: 50 }
+            }
         );
+    });
+
+    it("passes forceFormat options as publisher options", async () => {
+        const { format } = definitions();
+        Advantage.getInstance().configure({
+            formats: [format],
+            formatIntegrations: [{ format: "CUSTOM", options: { height: 70 } }]
+        });
+        const wrapper = createWrapper();
+        await wrapper.forceFormat("CUSTOM", undefined, { height: 60 });
+        const [, , options, context] = format.setup.mock.calls.at(-1)!;
+        expect(options).toEqual(expect.objectContaining({ height: 60 }));
+        expect(context.publisherOptions).toEqual(expect.objectContaining({ height: 60 }));
+        expect(context.creativeOptions).toEqual({});
+
+        // A later creative request is not treated as the publisher's.
+        await wrapper.reset();
+        await wrapper.morphIntoFormat("CUSTOM", {
+            type: "ADVANTAGE", action: "REQUEST_FORMAT", format: "CUSTOM", sessionID: "s", height: 90
+        } as any);
+        const [, , , creativeContext] = format.setup.mock.calls.at(-1)!;
+        expect(creativeContext.publisherOptions).toEqual(expect.objectContaining({ height: 70 }));
+        expect(creativeContext.creativeOptions).toEqual({ sessionID: "s", height: 90 });
     });
 });
 

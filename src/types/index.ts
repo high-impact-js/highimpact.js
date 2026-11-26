@@ -145,11 +145,30 @@ export interface AdvantageFormat {
     setup: (
         wrapper: IAdvantageWrapper,
         adIframe?: HTMLElement,
-        options?: AdvantageFormatOptions
+        options?: AdvantageFormatOptions,
+        context?: AdvantageFormatSetupContext
     ) => Promise<void>;
     reset: (wrapper: IAdvantageWrapper, adIframe?: HTMLElement) => void;
     close?: (wrapper: IAdvantageWrapper, adIframe?: HTMLElement) => void;
     simulate?: (wrapper: IAdvantageWrapper) => void;
+}
+
+/** Scroll behaviour of the Midscroll format. */
+export type AdvantageMidscrollBehavior = "fixed" | "scroll";
+
+/**
+ * Where the options passed to a format's setup came from. `options` is the
+ * merged result; use this to let publisher settings limit what a creative
+ * can request, for example a maximum height.
+ */
+export interface AdvantageFormatSetupContext {
+    /**
+     * Options set by the publisher: High Impact JS template config, format
+     * integration options and options passed to `forceFormat`.
+     */
+    publisherOptions: AdvantageFormatOptions;
+    /** Options the creative sent in its `REQUEST_FORMAT` message. */
+    creativeOptions: AdvantageFormatOptions;
 }
 
 export interface AdvantageFormatOptions {
@@ -157,7 +176,48 @@ export interface AdvantageFormatOptions {
     closeButtonText?: string;
     closeButtonAnimationDuration?: number;
     downArrow?: boolean;
-    height?: number;
+    /**
+     * Height of the format.
+     * A number is read as a percentage of the viewport height (`80` → `80vh`)
+     * and must be between 0 and 100. A string is used as a CSS length, for
+     * example `"600px"`, `"75svh"` or `"min(80vh, 700px)"`.
+     *
+     * Used by the Midscroll format. Defaults to the full viewport height.
+     * A height requested by the creative can never be taller than the
+     * publisher's height (or the full viewport when the publisher sets none).
+     */
+    height?: number | string;
+    /**
+     * How the Midscroll format behaves while the page scrolls.
+     *
+     * - `"fixed"` (default): the ad stays fixed behind the page content and is
+     *   revealed through the slot, creating the parallax effect.
+     * - `"scroll"`: the ad scrolls together with the page content, like a
+     *   regular element. Combine it with `scrollProgress` to drive
+     *   scroll-based animations in the creative.
+     *
+     * @default "fixed"
+     */
+    behavior?: AdvantageMidscrollBehavior;
+    /**
+     * Publisher only: the behaviors a creative may request. When a creative
+     * asks for one that is not listed, the publisher's `behavior` is used if
+     * it is listed, otherwise the first listed behavior. Ignored when sent
+     * by a creative.
+     *
+     * Used by the Midscroll format. By default all behaviors are allowed.
+     */
+    allowedBehaviors?: AdvantageMidscrollBehavior[];
+    /**
+     * Sends `SCROLL_PROGRESS` messages to the creative while the format is
+     * active. Each message carries `progress` (0 when the slot enters the
+     * bottom of the viewport, 1 when it has left the top) and `visibility`
+     * (the share of the slot that is visible, 0 to 1).
+     *
+     * Used by the Midscroll format. Defaults to `true` when `behavior` is
+     * `"scroll"` and `false` otherwise.
+     */
+    scrollProgress?: boolean;
     topBarHeight?: number;
     sessionID?: string;
     /**
@@ -236,7 +296,12 @@ export interface AdvantageFormatIntegration {
     ) => void;
 }
 
-export interface AdvantageMessage {
+/**
+ * A message between a creative and Advantage. A `REQUEST_FORMAT` message can
+ * also carry format options (for example `height` or `behavior`); they
+ * override the options the publisher has configured.
+ */
+export interface AdvantageMessage extends AdvantageFormatOptions {
     sessionID: string;
     type: ADVANTAGE_MESSAGE;
     action: AdvantageMessageAction;
@@ -245,6 +310,10 @@ export interface AdvantageMessage {
     gqid?: string;
     targetingMap?: { [key: string]: string[] };
     backgroundAdURL?: string;
+    /** `SCROLL_PROGRESS` only: progress through the viewport, 0 to 1. */
+    progress?: number;
+    /** `SCROLL_PROGRESS` only: share of the slot that is visible, 0 to 1. */
+    visibility?: number;
 }
 
 // Lifecycle event types

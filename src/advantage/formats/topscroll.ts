@@ -56,9 +56,11 @@ export const topscroll: AdvantageFormat = {
             const uiContainer = document.createElement("div");
             uiContainer.id = "ui-container";
 
+            // Topscroll only supports numeric heights (svh percentage).
+            const numericHeight = Number(config.height);
             const height =
-                config.height && config.height <= 100
-                    ? config.height
+                config.height && numericHeight <= 100
+                    ? numericHeight
                     : DEFAULT_HEIGHT;
             const topBarHeight = getTopBarHeight(config);
             wrapper.style.setProperty(
