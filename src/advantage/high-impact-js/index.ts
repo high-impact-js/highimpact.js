@@ -47,6 +47,19 @@ const state = getSharedState("compatibility-state", () => ({
 }));
 
 /**
+ * Wrappers that currently carry midscroll margins added by this layer, and
+ * whether the format-start listener is registered. Kept in its own shared
+ * state so another bundle copy with an older state shape still works.
+ */
+const midscrollMarginState = getSharedState(
+    "compatibility-midscroll-margins",
+    () => ({
+        wrappers: new WeakSet<HTMLElement>(),
+        listening: false
+    })
+);
+
+/**
  * Maps High Impact JS template names to Advantage format names
  */
 const TEMPLATE_TO_FORMAT_MAP: Record<string, AdvantageFormatName> = {
@@ -266,8 +279,11 @@ const setupTemplateSpecificBehavior = (
  * so it breaks out of its content container to span the full viewport width.
  * This replicates the margin correction that live HI-JS applies to midscroll ads.
  *
- * The margin properties are tracked in appliedStyleProperties for automatic
- * cleanup by observeWrapperForClose.
+ * Each side is handled on its own: a side that already reaches the viewport
+ * edge (offset 0) or goes past it (negative offset, e.g. a 100vw wrapper
+ * next to a scrollbar) is left alone, so page styling on that side is kept.
+ *
+ * The margin properties that were set are pushed to appliedStyleProperties.
  */
 const applyMidscrollMargins = (
     wrapperElement: HTMLElement,
@@ -284,23 +300,109 @@ const applyMidscrollMargins = (
     const offsetRight =
         document.documentElement.clientWidth - rect.right - currentMarginRight;
 
-    if (offsetLeft > 0 || offsetRight > 0) {
-        wrapperElement.style.setProperty(
-            "margin-left",
-            `-${offsetLeft}px`,
-            "important"
-        );
-        wrapperElement.style.setProperty(
-            "margin-right",
-            `-${offsetRight}px`,
-            "important"
-        );
-        appliedStyleProperties.push("margin-left", "margin-right");
+    const sides: Array<[string, number]> = [
+        ["margin-left", offsetLeft],
+        ["margin-right", offsetRight]
+    ];
+    let applied = false;
+    for (const [prop, offset] of sides) {
+        if (offset > 0) {
+            wrapperElement.style.setProperty(prop, `-${offset}px`, "important");
+            appliedStyleProperties.push(prop);
+            applied = true;
+        }
+    }
 
+    if (applied) {
         logger.debug(
-            `[High Impact Compatibility] Applied midscroll margins: left=-${offsetLeft}px, right=-${offsetRight}px`
+            `[High Impact Compatibility] Applied midscroll margins: left=-${Math.max(offsetLeft, 0)}px, right=-${Math.max(offsetRight, 0)}px`
         );
     }
+};
+
+/**
+ * Applies midscroll margins to a wrapper once, and removes them when the
+ * wrapper leaves the midscroll format (reset, close or switch to another
+ * format). Safe to call more than once for the same wrapper: both the
+ * format-start listener and onFormatApplied call it for a forced format.
+ */
+const ensureMidscrollMargins = (wrapperElement: HTMLElement): void => {
+    if (midscrollMarginState.wrappers.has(wrapperElement)) {
+        return;
+    }
+
+    const appliedStyleProperties: string[] = [];
+    applyMidscrollMargins(wrapperElement, appliedStyleProperties);
+    if (appliedStyleProperties.length === 0) {
+        return;
+    }
+    midscrollMarginState.wrappers.add(wrapperElement);
+
+    const midscrollFormat = AdvantageFormatName.Midscroll.toUpperCase();
+    // The observer callback runs after the current task, so a reset that is
+    // followed by MIDSCROLL again in the same tick (a re-apply) keeps the
+    // margins. Any other end state removes them.
+    const observer = new MutationObserver(() => {
+        const current = wrapperElement
+            .getAttribute("current-format")
+            ?.toUpperCase();
+        if (current === midscrollFormat) {
+            return;
+        }
+        observer.disconnect();
+        for (const prop of appliedStyleProperties) {
+            wrapperElement.style.removeProperty(prop);
+        }
+        midscrollMarginState.wrappers.delete(wrapperElement);
+        logger.debug(
+            "[High Impact Compatibility] Removed midscroll margins after format change"
+        );
+    });
+    observer.observe(wrapperElement, {
+        attributes: true,
+        attributeFilter: ["current-format"]
+    });
+};
+
+/**
+ * Finds the slot config that an advantage-wrapper element belongs to.
+ */
+const findSlotConfigForWrapper = (
+    wrapperElement: HTMLElement
+): SlotConfig | undefined =>
+    Object.values(state.slots).find((slotConfig) => {
+        if (
+            slotConfig.wrapperElement === wrapperElement ||
+            slotConfig.rendered?.wrapper === wrapperElement
+        ) {
+            return true;
+        }
+        const adUnitElement = document.getElementById(slotConfig.adUnitId);
+        return !!adUnitElement && wrapperElement.contains(adUnitElement);
+    });
+
+/**
+ * Adds midscroll margins when a wrapper in a midscroll slot starts the
+ * MIDSCROLL format, including when the creative requested it itself with
+ * REQUEST_FORMAT. In that case onAdSlotRendered does not force the format,
+ * so onFormatApplied never runs.
+ */
+const onFormatStart = (event: Event): void => {
+    const wrapperElement = event.target;
+    if (!(wrapperElement instanceof HTMLElement)) {
+        return;
+    }
+    const format = String(
+        (event as CustomEvent).detail?.format ?? ""
+    ).toUpperCase();
+    if (format !== AdvantageFormatName.Midscroll.toUpperCase()) {
+        return;
+    }
+    const slotConfig = findSlotConfigForWrapper(wrapperElement);
+    if (slotConfig?.template !== "midscroll") {
+        return;
+    }
+    ensureMidscrollMargins(wrapperElement);
 };
 
 /**
@@ -557,7 +659,7 @@ const onAdSlotRendered = (options: {
             }
 
             if (config.template === "midscroll" && wrapperEl) {
-                applyMidscrollMargins(wrapperEl, appliedStyleProperties);
+                ensureMidscrollMargins(wrapperEl);
             }
 
             const cleanupTemplateSpecific = setupTemplateSpecificBehavior(
@@ -1305,6 +1407,12 @@ if (typeof window !== "undefined" && !state.listening) {
                 error
             );
         });
+}
+
+// Add midscroll margins when a creative requests MIDSCROLL itself
+if (typeof document !== "undefined" && !midscrollMarginState.listening) {
+    midscrollMarginState.listening = true;
+    document.addEventListener("advantage:format-start", onFormatStart);
 }
 
 // Export a reset function for testing
