@@ -435,6 +435,228 @@ describe("High Impact JS Compatibility Layer", () => {
             );
         });
     });
+
+    describe("midscroll margins when the creative requests the format", () => {
+        const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+        let originalClientWidth: PropertyDescriptor | undefined;
+
+        beforeEach(() => {
+            originalClientWidth = Object.getOwnPropertyDescriptor(
+                document.documentElement,
+                "clientWidth"
+            );
+            Object.defineProperty(document.documentElement, "clientWidth", {
+                configurable: true,
+                value: 1000
+            });
+        });
+
+        afterEach(() => {
+            if (originalClientWidth) {
+                Object.defineProperty(
+                    document.documentElement,
+                    "clientWidth",
+                    originalClientWidth
+                );
+            } else {
+                delete (document.documentElement as any).clientWidth;
+            }
+            jest.restoreAllMocks();
+        });
+
+        // A pre-wrapped midscroll slot whose wrapper sits 100px in from
+        // each side of a 1000px viewport. jsdom drops negative margins, so
+        // the inline margins are recorded in `margins` instead of read back.
+        const setup = (
+            adUnitId: string,
+            {
+                template = "midscroll",
+                rect = { left: 100, right: 900 },
+                pageMargins
+            }: {
+                template?: string;
+                rect?: { left: number; right: number };
+                // Margins the page's own CSS gives the wrapper.
+                pageMargins?: { marginLeft: string; marginRight: string };
+            } = {}
+        ) => {
+            const adUnit = document.createElement("div");
+            adUnit.id = adUnitId;
+            document.body.appendChild(adUnit);
+            defineSlot({ template, adUnitId });
+
+            const wrapperElement = getSlotConfig(adUnitId)!.wrapperElement!;
+            wrapperElement.getBoundingClientRect = () => rect as DOMRect;
+
+            if (pageMargins) {
+                const getComputedStyle = window.getComputedStyle.bind(window);
+                jest.spyOn(window, "getComputedStyle").mockImplementation(
+                    (element: Element, pseudo?: string | null) =>
+                        element === wrapperElement
+                            ? (pageMargins as CSSStyleDeclaration)
+                            : getComputedStyle(element, pseudo)
+                );
+            }
+
+            const margins: Record<string, string> = {};
+            const style = wrapperElement.style;
+            const setProperty = style.setProperty.bind(style);
+            const removeProperty = style.removeProperty.bind(style);
+            style.setProperty = (prop: string, value: string | null, priority?: string) => {
+                if (prop.startsWith("margin")) {
+                    margins[prop] = `${value}${priority ? ` !${priority}` : ""}`;
+                }
+                setProperty(prop, value, priority);
+            };
+            style.removeProperty = (prop: string) => {
+                delete margins[prop];
+                return removeProperty(prop);
+            };
+            return { wrapperElement, margins };
+        };
+
+        // What AdvantageWrapper.morphIntoFormat does for REQUEST_FORMAT.
+        const creativeRequests = (wrapperElement: HTMLElement, format: string) => {
+            wrapperElement.setAttribute("current-format", format);
+            wrapperElement.dispatchEvent(
+                new CustomEvent("advantage:format-start", {
+                    bubbles: true,
+                    composed: true,
+                    detail: { format }
+                })
+            );
+        };
+
+        const reset = (wrapperElement: HTMLElement) => {
+            wrapperElement.removeAttribute("current-format");
+            wrapperElement.dispatchEvent(
+                new CustomEvent("advantage:format-reset", { bubbles: true })
+            );
+        };
+
+        const fullWidthMargins = {
+            "margin-left": "-100px !important",
+            "margin-right": "-100px !important"
+        };
+
+        it("applies margins when the creative requests MIDSCROLL", () => {
+            const { wrapperElement, margins } = setup("creative-midscroll");
+
+            creativeRequests(wrapperElement, "MIDSCROLL");
+
+            expect(margins).toEqual(fullWidthMargins);
+        });
+
+        it("removes the margins when the format is reset", async () => {
+            const { wrapperElement, margins } = setup("creative-reset");
+            creativeRequests(wrapperElement, "MIDSCROLL");
+
+            reset(wrapperElement);
+            await flush();
+
+            expect(margins).toEqual({});
+        });
+
+        it("keeps the margins when MIDSCROLL is re-applied in the same tick", async () => {
+            const { wrapperElement, margins } = setup("creative-reapply");
+            creativeRequests(wrapperElement, "MIDSCROLL");
+
+            reset(wrapperElement);
+            creativeRequests(wrapperElement, "MIDSCROLL");
+            await flush();
+
+            expect(margins).toEqual(fullWidthMargins);
+        });
+
+        it("re-applies margins after a reset followed by a new request", async () => {
+            // AD_RENDERED forces MIDSCROLL, START_SESSION resets it, then
+            // REQUEST_FORMAT asks for MIDSCROLL again.
+            const { wrapperElement, margins } = setup("creative-session");
+            creativeRequests(wrapperElement, "MIDSCROLL");
+            reset(wrapperElement);
+            await flush();
+            expect(margins).toEqual({});
+
+            creativeRequests(wrapperElement, "MIDSCROLL");
+
+            expect(margins).toEqual(fullWidthMargins);
+        });
+
+        it("does not apply margins for other formats", () => {
+            const { wrapperElement, margins } = setup("creative-double");
+
+            creativeRequests(wrapperElement, "DOUBLE_MIDSCROLL");
+
+            expect(margins).toEqual({});
+        });
+
+        it("does not apply margins on slots with another template", () => {
+            const { wrapperElement, margins } = setup("topscroll-slot", {
+                template: "topscroll"
+            });
+
+            creativeRequests(wrapperElement, "MIDSCROLL");
+
+            expect(margins).toEqual({});
+        });
+
+        it("keeps the position when the page's own margins already break out", () => {
+            // Page CSS like `margin: 0 calc(50% - 50vw)` already puts the
+            // wrapper at both edges. The same margins are set again.
+            const { wrapperElement, margins } = setup("page-margins", {
+                rect: { left: 0, right: 1000 },
+                pageMargins: { marginLeft: "-100px", marginRight: "-100px" }
+            });
+
+            creativeRequests(wrapperElement, "MIDSCROLL");
+
+            expect(margins).toEqual(fullWidthMargins);
+        });
+
+        it("sets no margins when the page already positions the wrapper", () => {
+            // Page CSS like `position: relative; left: -100px` or a
+            // full-width parent: at both edges without any margin.
+            const { wrapperElement, margins } = setup("page-positioned", {
+                rect: { left: 0, right: 1000 }
+            });
+
+            creativeRequests(wrapperElement, "MIDSCROLL");
+
+            expect(margins).toEqual({});
+        });
+
+        it("only sets the side that does not reach the edge", () => {
+            // A 100vw wrapper starting 100px in: the right side is already
+            // 15px past the edge (scrollbar), so only margin-left is set.
+            const { wrapperElement, margins } = setup("one-side", {
+                rect: { left: 100, right: 1115 }
+            });
+
+            creativeRequests(wrapperElement, "MIDSCROLL");
+
+            expect(margins).toEqual({
+                "margin-left": "-100px !important"
+            });
+        });
+
+        it("removes only the side it set when the format is reset", async () => {
+            const { wrapperElement, margins } = setup("one-side-reset", {
+                rect: { left: 100, right: 1115 }
+            });
+            const removeProperty = jest.spyOn(
+                wrapperElement.style,
+                "removeProperty"
+            );
+            creativeRequests(wrapperElement, "MIDSCROLL");
+
+            reset(wrapperElement);
+            await flush();
+
+            expect(margins).toEqual({});
+            expect(removeProperty).toHaveBeenCalledWith("margin-left");
+            expect(removeProperty).not.toHaveBeenCalledWith("margin-right");
+        });
+    });
 });
 
 describe("GAMPlugin", () => {
