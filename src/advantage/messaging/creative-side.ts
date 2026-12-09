@@ -125,6 +125,65 @@ export class AdvantageCreativeMessenger {
         );
     }
 
+    /**
+     * Listens to scroll progress sent by formats that support it, such as
+     * Midscroll with `behavior: "scroll"` (or `scrollProgress: true`) and
+     * Double Midscroll Single Creative.
+     *
+     * `progress` goes from 0 to 1 as the page scrolls. For Midscroll it is 0
+     * when the slot enters the bottom of the viewport and 1 when it has left
+     * the top. `visibility` is the share of the slot
+     * that is visible (0 to 1); it is undefined for formats that only send
+     * progress.
+     *
+     * With `cssVariables: true`, the values are also written to
+     * `--adv-scroll-progress` and `--adv-scroll-visibility` on the
+     * creative's `<html>` element, so CSS animations can follow the scroll.
+     *
+     * @returns A function that stops listening.
+     *
+     * @example
+     * ```typescript
+     * const stop = messenger.onScrollProgress(({ progress }) => {
+     *     const offer = progress < 0.25 ? 0 : progress < 0.5 ? 1 : progress < 0.75 ? 2 : 3;
+     *     showOffer(offer);
+     * }, { cssVariables: true });
+     * ```
+     */
+    onScrollProgress(
+        callback: (state: { progress: number; visibility?: number }) => void,
+        options: { cssVariables?: boolean } = {}
+    ): () => void {
+        if (!this.#messageChannel) {
+            throw new Error("No message port available");
+        }
+        const port = this.#messageChannel.port1;
+        const listener = (event: MessageEvent) => {
+            const data = event.data as AdvantageMessage;
+            if (
+                data?.action !== AdvantageMessageAction.SCROLL_PROGRESS ||
+                typeof data.progress !== "number"
+            ) {
+                return;
+            }
+            if (options.cssVariables) {
+                const root = document.documentElement.style;
+                root.setProperty("--adv-scroll-progress", String(data.progress));
+                if (typeof data.visibility === "number") {
+                    root.setProperty(
+                        "--adv-scroll-visibility",
+                        String(data.visibility)
+                    );
+                } else {
+                    root.removeProperty("--adv-scroll-visibility");
+                }
+            }
+            callback({ progress: data.progress, visibility: data.visibility });
+        };
+        port.addEventListener("message", listener);
+        return () => port.removeEventListener("message", listener);
+    }
+
     setupWaypoints(waypoints: HTMLElement[]): { disconnect: () => void } {
         if (!this.#validSession) {
             throw new Error("There is no valid session to send messages to.");

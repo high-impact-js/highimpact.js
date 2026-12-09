@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Midscroll scroll mode</title>
+        <style>
+            body { margin: 0; font-family: system-ui, sans-serif; }
+            .content { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+            .content p { line-height: 1.6; color: #333; }
+        </style>
+        <script type="module" src="./index.ts"></script>
+    </head>
+    <body>
+        <div class="content">
+            <h1>Midscroll: behavior "scroll"</h1>
+            <p>
+                The midscroll below scrolls with the content instead of staying
+                fixed behind it. The creative receives scroll progress and
+                shows a different offer at 25, 50 and 75 percent.
+            </p>
+            <p style="height: 120vh">Scroll down…</p>
+        </div>
+        <advantage-wrapper id="scroll-wrapper">
+            <div slot="advantage-ad-slot">
+                <iframe
+                    src="./creative.html"
+                    title="advantage-ad"
+                    style="border: 0; width: 320px; height: 320px"
+                    scrolling="no"
+                ></iframe>
+            </div>
+        </advantage-wrapper>
+        <div class="content">
+            <p style="height: 150vh">More content after the ad…</p>
+        </div>
+    </body>
+</html>

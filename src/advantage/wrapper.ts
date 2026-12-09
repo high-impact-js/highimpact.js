@@ -39,6 +39,8 @@ export class AdvantageWrapper extends HTMLElement implements IAdvantageWrapper {
     #slotChangeRegistered = false;
     #trackedIframes = new WeakSet<HTMLIFrameElement>();
     #activeFormatIframe: HTMLIFrameElement | null = null;
+    /** The message of a running forceFormat call (publisher-initiated). */
+    #publisherMessage: AdvantageMessage | null = null;
     #activeLifecycle?: {
         format: AdvantageFormat;
         integration?: AdvantageFormatIntegration;
@@ -388,6 +390,17 @@ export class AdvantageWrapper extends HTMLElement implements IAdvantageWrapper {
                 delete messageOptions.action;
                 delete messageOptions.format;
 
+                // forceFormat is called by the publisher, so its options are
+                // the publisher's. Other messages come from the creative.
+                const fromPublisher =
+                    !!message && message === this.#publisherMessage;
+                const publisherOptions = {
+                    ...getRegisteredCompatibilityFormatOptions(format),
+                    ...integration?.options,
+                    ...(fromPublisher ? messageOptions : {})
+                };
+                const creativeOptions = fromPublisher ? {} : messageOptions;
+
                 // Merge Advantage config with High Impact JS config
                 const mergedConfig = {
                     ...Advantage.getInstance().config,
@@ -405,11 +418,12 @@ export class AdvantageWrapper extends HTMLElement implements IAdvantageWrapper {
                 // 1. First we call the format setup function with optional user defined format options.
                 // High Impact JS template config has the lowest priority so that
                 // integration options and the requesting creative can override it.
-                await formatConfig.setup(this, this.messageHandler.ad?.iframe, {
-                    ...getRegisteredCompatibilityFormatOptions(format),
-                    ...integration?.options,
-                    ...messageOptions
-                });
+                await formatConfig.setup(
+                    this,
+                    this.messageHandler.ad?.iframe,
+                    { ...publisherOptions, ...creativeOptions },
+                    { publisherOptions, creativeOptions }
+                );
 
                 // 2. Then we call the integration setup function to apply site-specific adjustments
                 await integration?.setup?.(
@@ -472,8 +486,16 @@ export class AdvantageWrapper extends HTMLElement implements IAdvantageWrapper {
             ...options
         };
 
-        // Call morphIntoFormat with the constructed message
-        return this.morphIntoFormat(format, message);
+        // Call morphIntoFormat with the constructed message, marked as
+        // coming from the publisher.
+        this.#publisherMessage = message;
+        try {
+            return await this.morphIntoFormat(format, message);
+        } finally {
+            if (this.#publisherMessage === message) {
+                this.#publisherMessage = null;
+            }
+        }
     };
 
     /**
