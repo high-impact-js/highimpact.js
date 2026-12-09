@@ -174,6 +174,8 @@ export class AdvantageCreativeMessenger {
                         "--adv-scroll-visibility",
                         String(data.visibility)
                     );
+                } else {
+                    root.removeProperty("--adv-scroll-visibility");
                 }
             }
             callback({ progress: data.progress, visibility: data.visibility });

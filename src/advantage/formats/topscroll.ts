@@ -30,6 +30,22 @@ const handleDownArrowClick = (height?: number, topBarHeight = 0) => {
     });
 };
 
+/**
+ * Topscroll only supports numeric heights (an svh percentage, 0 < h <= 100),
+ * given as a number or a numeric string. Anything else falls back to the
+ * default height, with a warning when a value was given.
+ * @internal
+ */
+export const resolveTopscrollHeight = (
+    height: AdvantageFormatOptions["height"]
+): number => {
+    // Number("") and Number(" ") are 0, which the > 0 check rejects.
+    const numeric = Number(height);
+    if (numeric > 0 && numeric <= 100) return numeric;
+    if (height !== undefined) logger.info("Topscroll: invalid height", height);
+    return DEFAULT_HEIGHT;
+};
+
 export const topscroll: AdvantageFormat = {
     name: AdvantageFormatName.TopScroll,
     description:
@@ -56,12 +72,7 @@ export const topscroll: AdvantageFormat = {
             const uiContainer = document.createElement("div");
             uiContainer.id = "ui-container";
 
-            // Topscroll only supports numeric heights (svh percentage).
-            const numericHeight = Number(config.height);
-            const height =
-                config.height && numericHeight <= 100
-                    ? numericHeight
-                    : DEFAULT_HEIGHT;
+            const height = resolveTopscrollHeight(config.height);
             const topBarHeight = getTopBarHeight(config);
             wrapper.style.setProperty(
                 "--adv-topscroll-height",

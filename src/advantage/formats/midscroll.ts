@@ -174,14 +174,19 @@ const startScrollTracking = (
         if (rafId === null) rafId = requestAnimationFrame(update);
     };
 
-    window.addEventListener("scroll", schedule, { passive: true });
+    // Capture phase so scrolling inside any scroll container (not just the
+    // window) is seen too: element scroll events do not bubble.
+    window.addEventListener("scroll", schedule, {
+        capture: true,
+        passive: true
+    });
     window.addEventListener("resize", schedule, { passive: true });
     // The slot height can animate in, so measure again once it has settled.
     wrapper.addEventListener("transitionend", schedule);
     update();
 
     scrollTrackers.set(wrapper, () => {
-        window.removeEventListener("scroll", schedule);
+        window.removeEventListener("scroll", schedule, { capture: true });
         window.removeEventListener("resize", schedule);
         wrapper.removeEventListener("transitionend", schedule);
         if (rafId !== null) cancelAnimationFrame(rafId);

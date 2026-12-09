@@ -150,6 +150,32 @@ describe("midscroll options", () => {
             expect(wrapper.messageHandler.sendMessage).toHaveBeenCalledTimes(calls);
         });
 
+        it("follows scrolling inside a scroll container", async () => {
+            const container = document.createElement("div");
+            document.body.append(container);
+            const wrapper = createWrapper();
+            container.append(wrapper);
+            await midscroll.setup(wrapper, undefined, { behavior: "scroll" });
+
+            wrapper.getBoundingClientRect.mockReturnValue({ top: 200, height: 400 });
+            // Element scroll events do not bubble.
+            container.dispatchEvent(new Event("scroll", { bubbles: false }));
+            await flushFrame();
+            expect(wrapper.messageHandler.sendMessage).toHaveBeenLastCalledWith({
+                action: AdvantageMessageAction.SCROLL_PROGRESS,
+                progress: 0.5,
+                visibility: 1
+            });
+
+            midscroll.reset(wrapper);
+            const calls = wrapper.messageHandler.sendMessage.mock.calls.length;
+            wrapper.getBoundingClientRect.mockReturnValue({ top: -400, height: 400 });
+            container.dispatchEvent(new Event("scroll", { bubbles: false }));
+            await flushFrame();
+            expect(wrapper.messageHandler.sendMessage).toHaveBeenCalledTimes(calls);
+            container.remove();
+        });
+
         it("can be disabled in scroll mode and enabled in fixed mode", async () => {
             const scrolling = createWrapper();
             await midscroll.setup(scrolling, undefined, { behavior: "scroll", scrollProgress: false });
