@@ -12,42 +12,12 @@ import scrollStyles from "./midscroll-scroll.css?inline";
 import {
     setDimensionsUntilAdvantageAdSlot,
     resetDimensionsUntilAdvantageAdSlot,
-    getTopBarHeight
+    getTopBarHeight,
+    resolveHeight
 } from "./format-helper";
 
 /** Scroll trackers of active midscroll wrappers, removed on reset and close. */
 const scrollTrackers = new WeakMap<IAdvantageWrapper, () => void>();
-
-/**
- * Converts the `height` option to a CSS length.
- * Numbers are percentages of the viewport height (the original API).
- * Returns undefined for values that cannot be used, so the default applies.
- * @internal
- */
-export const resolveMidscrollHeight = (
-    height: AdvantageFormatOptions["height"]
-): string | undefined => {
-    if (typeof height === "number") {
-        return Number.isFinite(height) && height > 0 && height <= 100
-            ? `${height}vh`
-            : undefined;
-    }
-    if (typeof height === "string") {
-        const value = height.trim();
-        if (!value) return undefined;
-        // A bare number in a string keeps the numeric meaning (vh).
-        if (/^\d+(\.\d+)?$/.test(value)) {
-            return resolveMidscrollHeight(parseFloat(value));
-        }
-        // Reject anything that could break out of the declaration.
-        if (/[;{}<>]/.test(value)) return undefined;
-        if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
-            return CSS.supports("height", value) ? value : undefined;
-        }
-        return value;
-    }
-    return undefined;
-};
 
 /** @internal */
 export const resolveMidscrollBehavior = (
@@ -86,8 +56,8 @@ export const resolveMidscrollSettings = (
     const publisher = context?.publisherOptions ?? options ?? {};
     const creative = context?.creativeOptions ?? {};
 
-    const publisherHeight = resolveMidscrollHeight(publisher.height);
-    const creativeHeight = resolveMidscrollHeight(creative.height);
+    const publisherHeight = resolveHeight(publisher.height);
+    const creativeHeight = resolveHeight(creative.height);
     const height = creativeHeight
         ? minHeight(creativeHeight, publisherHeight ?? "100vh")
         : publisherHeight;

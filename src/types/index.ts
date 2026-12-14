@@ -182,7 +182,9 @@ export interface AdvantageFormatOptions {
      * and must be between 0 and 100. A string is used as a CSS length, for
      * example `"600px"`, `"75svh"` or `"min(80vh, 700px)"`.
      *
-     * Used by the Midscroll format. Defaults to the full viewport height.
+     * Used by the Midscroll format (defaults to the full viewport height)
+     * and the Topscroll format (defaults to `80svh`; numbers are read as
+     * `svh`).
      * A height requested by the creative can never be taller than the
      * publisher's height (or the full viewport when the publisher sets none).
      */
@@ -299,7 +301,10 @@ export interface AdvantageFormatIntegration {
 /**
  * A message between a creative and Advantage. A `REQUEST_FORMAT` message can
  * also carry format options (for example `height` or `behavior`); they
- * override the options the publisher has configured.
+ * override the options the publisher has configured, within the limits the
+ * format applies. Security options (`allowedOrigins`,
+ * `dangerouslyAllowAllOrigins`) and publisher limits (`allowedBehaviors`)
+ * are ignored when sent by a creative.
  */
 export interface AdvantageMessage extends AdvantageFormatOptions {
     sessionID: string;

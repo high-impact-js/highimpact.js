@@ -88,3 +88,37 @@ export function createIframe(
 
 export const getTopBarHeight = (options?: AdvantageFormatOptions) =>
     Math.max(0, parseFloat(String(options?.topBarHeight)) || 0);
+
+/**
+ * Converts the `height` option to a CSS length.
+ * Numbers (and numeric strings) are percentages of the viewport height, in
+ * `unit`, and must be between 0 and 100. Other strings are used as CSS
+ * lengths. Returns undefined for values that cannot be used, so the format's
+ * default applies.
+ * @internal
+ */
+export const resolveHeight = (
+    height: AdvantageFormatOptions["height"],
+    unit = "vh"
+): string | undefined => {
+    if (typeof height === "number") {
+        return Number.isFinite(height) && height > 0 && height <= 100
+            ? height + unit
+            : undefined;
+    }
+    if (typeof height === "string") {
+        const value = height.trim();
+        if (!value) return undefined;
+        // A bare number in a string keeps the numeric meaning.
+        if (/^\d+(\.\d+)?$/.test(value)) {
+            return resolveHeight(parseFloat(value), unit);
+        }
+        // Reject anything that could break out of the declaration.
+        if (/[;{}<>]/.test(value)) return undefined;
+        if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
+            return CSS.supports("height", value) ? value : undefined;
+        }
+        return value;
+    }
+    return undefined;
+};

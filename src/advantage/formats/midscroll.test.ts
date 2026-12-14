@@ -3,11 +3,11 @@ jest.mock("./midscroll-scroll.css?inline", () => ({ __esModule: true, default: "
 
 import {
     midscroll,
-    resolveMidscrollHeight,
     resolveMidscrollBehavior,
     resolveMidscrollSettings,
     calculateScrollProgress
 } from "./midscroll";
+import { resolveHeight } from "./format-helper";
 import { AdvantageMessageAction, IAdvantageWrapper } from "../../types";
 
 const createWrapper = () => {
@@ -78,7 +78,7 @@ describe("midscroll options", () => {
             ["100px; color: red", undefined],
             [undefined, undefined]
         ])("resolves %p to %p", (input, expected) => {
-            expect(resolveMidscrollHeight(input as any)).toBe(expected);
+            expect(resolveHeight(input as any)).toBe(expected);
         });
     });
 

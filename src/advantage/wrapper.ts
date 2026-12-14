@@ -24,6 +24,16 @@ import {
 import { AdvantageAdSlotResponder } from "./messaging/publisher-side";
 
 /**
+ * Format options a creative cannot set in its `REQUEST_FORMAT` message: they
+ * control which origins are trusted or which limits apply to the creative.
+ */
+const PUBLISHER_ONLY_OPTIONS = [
+    "allowedOrigins",
+    "dangerouslyAllowAllOrigins",
+    "allowedBehaviors"
+] as const;
+
+/**
  * Represents the AdvantageWrapper class, which extends the HTMLElement class and implements the IAdvantageWrapper interface.
  * This class is responsible for creating and managing the wrapper element for Advantage ads.
  * @noInheritDoc
@@ -399,7 +409,12 @@ export class AdvantageWrapper extends HTMLElement implements IAdvantageWrapper {
                     ...integration?.options,
                     ...(fromPublisher ? messageOptions : {})
                 };
+                // Options that control security or publisher limits can only
+                // be set by the publisher, never by the creative.
                 const creativeOptions = fromPublisher ? {} : messageOptions;
+                for (const key of PUBLISHER_ONLY_OPTIONS) {
+                    delete creativeOptions[key];
+                }
 
                 // Merge Advantage config with High Impact JS config
                 const mergedConfig = {

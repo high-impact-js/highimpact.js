@@ -140,6 +140,29 @@ describe("active wrapper lifecycle configuration", () => {
         expect(creativeContext.publisherOptions).toEqual(expect.objectContaining({ height: 70 }));
         expect(creativeContext.creativeOptions).toEqual({ sessionID: "s", height: 90 });
     });
+
+    it("ignores security options and publisher limits sent by the creative", async () => {
+        const { format } = definitions();
+        Advantage.getInstance().configure({
+            formats: [format],
+            formatIntegrations: [
+                { format: "CUSTOM", options: { allowedOrigins: ["https://pub.example"] } }
+            ]
+        });
+        const wrapper = createWrapper();
+        await wrapper.morphIntoFormat("CUSTOM", {
+            type: "ADVANTAGE", action: "REQUEST_FORMAT", format: "CUSTOM", sessionID: "s",
+            height: 50,
+            allowedOrigins: ["https://evil.example"],
+            dangerouslyAllowAllOrigins: true,
+            allowedBehaviors: ["scroll"]
+        } as any);
+        const [, , options, context] = format.setup.mock.calls.at(-1)!;
+        expect(context.creativeOptions).toEqual({ sessionID: "s", height: 50 });
+        expect(options.allowedOrigins).toEqual(["https://pub.example"]);
+        expect(options.dangerouslyAllowAllOrigins).toBeUndefined();
+        expect(options.allowedBehaviors).toBeUndefined();
+    });
 });
 
 describe("wrapper layout without a format", () => {
