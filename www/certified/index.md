@@ -16,6 +16,9 @@ layout: doc
   }
   @media (min-width: 1280px) {
     .certified-grid {
+      /* Keep the grid above VitePress's .aside column, which otherwise takes its clicks */
+      position: relative;
+      z-index: 1;
       width: 990px;
     }
   }
