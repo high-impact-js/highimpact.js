@@ -280,8 +280,10 @@ const setupTemplateSpecificBehavior = (
  * This replicates the margin correction that live HI-JS applies to midscroll ads.
  *
  * Each side is handled on its own: a side that already reaches the viewport
- * edge (offset 0) or goes past it (negative offset, e.g. a 100vw wrapper
- * next to a scrollbar) is left alone, so page styling on that side is kept.
+ * edge or goes past it (e.g. a 100vw wrapper next to a scrollbar) is left
+ * alone. Page styling that breaks the wrapper out, such as
+ * `margin-left: calc(50% - 50vw)`, then keeps working when the viewport is
+ * resized instead of being replaced by a fixed pixel value.
  *
  * The margin properties that were set are pushed to appliedStyleProperties.
  */
@@ -300,22 +302,27 @@ const applyMidscrollMargins = (
     const offsetRight =
         document.documentElement.clientWidth - rect.right - currentMarginRight;
 
-    const sides: Array<[string, number]> = [
-        ["margin-left", offsetLeft],
-        ["margin-right", offsetRight]
+    // Where the wrapper's edges are now, with the page's own margins included.
+    // Under 1px counts as reaching the edge, to allow for subpixel layout.
+    const gapLeft = rect.left;
+    const gapRight = document.documentElement.clientWidth - rect.right;
+
+    const sides: Array<[string, number, number]> = [
+        ["margin-left", gapLeft, offsetLeft],
+        ["margin-right", gapRight, offsetRight]
     ];
-    let applied = false;
-    for (const [prop, offset] of sides) {
-        if (offset > 0) {
+    const applied: string[] = [];
+    for (const [prop, gap, offset] of sides) {
+        if (gap >= 1 && offset > 0) {
             wrapperElement.style.setProperty(prop, `-${offset}px`, "important");
             appliedStyleProperties.push(prop);
-            applied = true;
+            applied.push(`${prop}=-${offset}px`);
         }
     }
 
-    if (applied) {
+    if (applied.length > 0) {
         logger.debug(
-            `[High Impact Compatibility] Applied midscroll margins: left=-${Math.max(offsetLeft, 0)}px, right=-${Math.max(offsetRight, 0)}px`
+            `[High Impact Compatibility] Applied midscroll margins: ${applied.join(", ")}`
         );
     }
 };

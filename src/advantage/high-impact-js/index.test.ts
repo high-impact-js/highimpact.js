@@ -600,9 +600,10 @@ describe("High Impact JS Compatibility Layer", () => {
             expect(margins).toEqual({});
         });
 
-        it("keeps the position when the page's own margins already break out", () => {
+        it("sets no margins when the page's own margins already break out", () => {
             // Page CSS like `margin: 0 calc(50% - 50vw)` already puts the
-            // wrapper at both edges. The same margins are set again.
+            // wrapper at both edges. Fixed pixel margins would override it
+            // and go stale on resize.
             const { wrapperElement, margins } = setup("page-margins", {
                 rect: { left: 0, right: 1000 },
                 pageMargins: { marginLeft: "-100px", marginRight: "-100px" }
@@ -610,7 +611,7 @@ describe("High Impact JS Compatibility Layer", () => {
 
             creativeRequests(wrapperElement, "MIDSCROLL");
 
-            expect(margins).toEqual(fullWidthMargins);
+            expect(margins).toEqual({});
         });
 
         it("sets no margins when the page already positions the wrapper", () => {
