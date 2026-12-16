@@ -372,7 +372,6 @@ export const legacyHijsSites: CertifiedSite[] = [
     { domain: 'digitalt.tv', publisher: 'StepNetwork', country: 'Denmark', formats: ['topscroll', 'midscroll'] },
     { domain: 'dinside.no', publisher: 'Aller', country: 'Norway', formats: ['midscroll'] },
     { domain: 'djurslandidag.dk', publisher: 'StepNetwork', country: 'Denmark', formats: ['topscroll', 'midscroll'] },
-    { domain: 'dn.no', publisher: '', country: 'Norway', formats: ['midscroll'] },
     { domain: 'dn.se', publisher: 'Bonnier', country: 'Sweden', formats: ['topscroll', 'midscroll'] },
     { domain: 'dommer.dbu.dk', publisher: 'StepNetwork', country: 'Denmark', formats: ['topscroll', 'midscroll'] },
     { domain: 'ekstrabladet.dk', publisher: 'JP / Politiken', country: 'Denmark', formats: ['topscroll', 'midscroll'] },
