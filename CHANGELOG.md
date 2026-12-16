@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.15.0](https://github.com/high-impact-js/highimpact.js/compare/hijs-v0.14.5...hijs-v0.15.0) (2026-12-16)
+
+### Bug Fixes
+
+* apply midscroll margins when the creative requests MIDSCROLL ([#38](https://github.com/high-impact-js/highimpact.js/issues/38)) ([70112a5](https://github.com/high-impact-js/highimpact.js/commit/70112a5c17569a6e17209f923de89165061add28))
+* apply the topscroll arrow options from setTemplateConfig ([#40](https://github.com/high-impact-js/highimpact.js/issues/40)) ([a998a1d](https://github.com/high-impact-js/highimpact.js/commit/a998a1da93a0f24f2b62576eee4489b532125797)), references [#37](https://github.com/high-impact-js/highimpact.js/issues/37)
+* rebuild after the release version bump and verify it before publishing ([#33](https://github.com/high-impact-js/highimpact.js/issues/33)) ([1b1d237](https://github.com/high-impact-js/highimpact.js/commit/1b1d237829c10175deb7f48f1cd59a81dbc06f50))
+
+### Features
+
+* add options to midscroll (height, behavior, scroll progress) ([#35](https://github.com/high-impact-js/highimpact.js/issues/35)) ([1401206](https://github.com/high-impact-js/highimpact.js/commit/1401206dcb23cdb4ec5f7c6872290bd0a6d0fbe9))
+
 ## [0.14.5](https://github.com/high-impact-js/highimpact.js/compare/hijs-v0.14.4...hijs-v0.14.5) (2026-11-11)
 
 
