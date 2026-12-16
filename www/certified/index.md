@@ -15,117 +15,55 @@ layout: doc
     }
   }
   @media (min-width: 1280px) {
-    #myGrid {  
+    .certified-grid {
       width: 990px;
     }
   }
-  
 </style>
 <script setup lang="ts">
-import { ref, shallowRef } from 'vue';
 import "./ag-grid-theme-builder-light.css";
 import "./ag-grid-theme-builder-dark.css";
-import { AgGridVue } from "ag-grid-vue3"; // Vue Data Grid Component
-import { getCertifiedSites } from "./getCertifiedSites";
-
-const gridApi = shallowRef();
-// Row Data: The data to be displayed.
-const rowData = ref([]);
-// Get the certified sites from google sheet
-getCertifiedSites(rowData);
-
- // Column Definitions: Defines the columns to be displayed.
- const colDefs = ref([
-    { 
-      field: "site", 
-      headerName: "Site", 
-      filter: true, 
-      suppressSizeToFit: false,
-      minWidth: 150,
-      cellRenderer: (params) => {
-        const hostName = new URL(params.data.siteUrl).hostname;
-        return `<div class="grid grid-cols-[18px_1fr] items-center gap-3">
-          <img src="https://icons.duckduckgo.com/ip3/${hostName}.ico" class="rounded-sm" />
-          <a href="${params.data.siteUrl}?utm_source=gethighimpact.org" target="blank">${params.data.site}</span></span>
-        </div>`
-      }
-    },
-    { field: "siteUrl", headerName: "Site URL", hide: true, },
-    { field: "formatsMobile", headerName: "Formats Mobile", filter: true, },
-    { field: "formatsDesktop", headerName: "Formats Desktop", filter: true, },
-    { field: "publisherName", headerName: "Publisher", filter: true,  },
-    {
-        field: "country",
-        headerName: "Country",
-        headerClass: "header-product",
-        filter: true,
-        maxWidth: 120,
-      },
-    { field: "buyingType", headerName: "Buying Type", filter: true, hide: true, },
-]);
-
-const defaultColDef = {
-  resizable: false,
-};
-const autoSizeStrategy = {
-  type: "fitGridWidth",
-  defaultMinWidth: 100,
-};
-const paginationPageSizeSelector = [5, 10, 20, 40, 60, 80, 100, 120];
-const pagination = true;
-const paginationPageSize = 40;
-
-const onBtnExport = () => {
-  gridApi.value.exportDataAsCsv({allColumns: true});
-};
-const onGridReady = (params) => {
-  gridApi.value = params.api;
-  window.addEventListener('resize', reszieColumns);
-  reszieColumns()
-};
-function reszieColumns() {
-  if (window.innerWidth > 1280) {
-      gridApi.value.sizeColumnsToFit();
-  } else {
-      gridApi.value.autoSizeAllColumns();
-  }
-}
+import CertifiedGrid from "./CertifiedGrid.vue";
+import { newSites, legacyHijsSites } from "./certifiedSites";
 </script>
 
 # Certified Implementations
 
-Welcome to our showcase of certified webpages that have successfully integrated AdVantage, demonstrating the best practices in digital advertising. These websites have seamlessly adopted our platform's core components, ensuring a superior ad experience that aligns with their unique brand aesthetics.
+These are the websites known to support High Impact JS formats, grouped by the library each site runs. Sites in both groups can show high-impact formats, but only sites in the first group run the current, merged highimpact.js library.
 
-Each of these sites has been thoroughly vetted to ensure they meet our stringent standards for performance, integration, and user experience. Explore the list below to see how leading publishers and advertisers are leveraging AdVantage to create engaging, impactful ad experiences.
+None of the listed sites still run the original Advantage library from Madington: the sites that used it have moved to highimpact.js. Publishers still on Advantage can follow [Migrating from Advantage](/docs/migration/from-advantage.md).
 
- <!-- The AG Grid component -->
-<div id="myGrid" class="ag-theme-custom" style="height: 100%">
-  <ag-grid-vue
-  :rowData="rowData"
-  :columnDefs="colDefs"
-  :defaultColDef="defaultColDef"
-  :pagination="pagination"
-  :paginationPageSizeSelector="paginationPageSizeSelector"
-  :paginationPageSize="paginationPageSize"
-  @grid-ready="onGridReady"
-  style="height: 500px"></ag-grid-vue>
-</div>
-<div class="export-container flex justify-start" style="margin: 10px 0">
-  <button v-on:click="onBtnExport()" class="primary font-bold py-2 px-4 rounded inline-flex items-center text-xs">
-    <svg class="fill-current w-4 h-4 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg>
-    <span>Download CSV export file</span>
-  </button>
-</div>
+For each site, the list shows which formats it supports (Welcome Page, Topscroll, Midscroll, Double Midscroll), its publisher where known, and its country.
 
-## Become a Certified AdVantage Partner
+::: tip Seeing something incorrect?
+If a site is missing, listed in the wrong group, or shows the wrong formats, [open a GitHub issue](https://github.com/high-impact-js/highimpact.js/issues) or tell us in [Slack](https://join.slack.com/t/high-impact-js/shared_invite/zt-2gy6c4z4m-4~pIuwRfe8eqPM5H7iV9MQ), and we will update the list. Running highimpact.js on your own site? See [Get Your Site Listed](#get-your-site-listed).
+:::
 
-Interested in getting your site certified? Join our community of forward-thinking publishers and advertisers who are leading the way in digital advertising. Implement AdVantage on your site and submit a Github issue ticket with your integration for certification.
+## New High Impact JS ({{ newSites.length }} sites)
+
+These sites run the merged highimpact.js library. Creatives built for highimpact.js work here as documented, with the caveat below, and new features and fixes reach these sites as publishers update the library.
+
+::: warning Format-agnostic creatives
+Creatives that don't name a format, such as those built for the original High Impact JS, only activate a format on sites that map booked ad sizes to formats in their configuration (for example 1×1 to Topscroll and 1×2 to Midscroll). Not every site listed here has that mapping yet. See [the publisher tutorial](/docs/tutorial/publisher.md#install-npm) for the setup.
+:::
+
+<CertifiedGrid :sites="newSites" export-name="certified-new-high-impact-js" />
+
+## Legacy High Impact JS ({{ legacyHijsSites.length }} sites)
+
+These sites still run the original High Impact JS library from SeenThis. They support the formats listed, but use the earlier integration. Creatives should target that library's API until the site moves to highimpact.js. See [Migrating from High Impact JS](/docs/migration/from-high-impact-js.md).
+
+<CertifiedGrid :sites="legacyHijsSites" export-name="certified-legacy-high-impact-js" />
+
+## Get Your Site Listed
+
+Running highimpact.js on your site? Open a GitHub issue with details of your integration, and we will review it and add your site to the list.
 
 <button class="primary font-bold py-2 px-4 rounded inline-flex items-center text-xs" onclick="window.open('https://github.com/high-impact-js/highimpact.js/issues', '_blank')">Apply for Certification</button>
 
 ## Why Certification Matters
 
--   Verified Quality: Certification ensures that your site’s implementation of AdVantage is optimized for performance, user experience, and brand alignment.
--   Increased Trust: Being a certified AdVantage site signals to advertisers and users alike that your site adheres to the highest standards in digital advertising.
+-   Verified quality: a listed site has an integration that has been checked for format support and user experience.
+-   Clear expectations: advertisers can see which formats a site supports and which library it runs before they book a campaign.
 
-We are proud to recognize these exemplary implementations and look forward to adding more innovative sites to our list. For any questions or assistance with your integration, please join our [Slack channel](https://join.slack.com/t/high-impact-js/shared_invite/zt-2gy6c4z4m-4~pIuwRfe8eqPM5H7iV9MQ)
+For questions or help with your integration, join our [Slack channel](https://join.slack.com/t/high-impact-js/shared_invite/zt-2gy6c4z4m-4~pIuwRfe8eqPM5H7iV9MQ).
