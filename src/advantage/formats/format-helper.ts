@@ -122,3 +122,33 @@ export const resolveHeight = (
     }
     return undefined;
 };
+
+/**
+ * Runs `update` at most once per frame while the page scrolls or resizes.
+ * `schedule` requests an extra run, `stop` removes the listeners.
+ * @internal
+ */
+export const onScrollFrame = (update: () => void) => {
+    let frame: number | null = null;
+    const schedule = () => {
+        if (frame !== null) return;
+        frame = requestAnimationFrame(() => {
+            frame = null;
+            update();
+        });
+    };
+    // Capture phase so scrolling inside any scroll container (not just the
+    // window) is seen too: element scroll events do not bubble.
+    window.addEventListener("scroll", schedule, {
+        capture: true,
+        passive: true
+    });
+    window.addEventListener("resize", schedule, { passive: true });
+    const stop = () => {
+        window.removeEventListener("scroll", schedule, { capture: true });
+        window.removeEventListener("resize", schedule);
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null;
+    };
+    return { schedule, stop };
+};

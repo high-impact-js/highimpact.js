@@ -30,7 +30,8 @@ import { AdvantageAdSlotResponder } from "./messaging/publisher-side";
 const PUBLISHER_ONLY_OPTIONS = [
     "allowedOrigins",
     "dangerouslyAllowAllOrigins",
-    "allowedBehaviors"
+    "allowedBehaviors",
+    "pinning"
 ] as const;
 
 /**

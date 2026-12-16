@@ -21,3 +21,4 @@ Set these in a format integration's `options`, or let the creative send them wit
 | `downArrow`       | `boolean`          | `true`       | `showDownArrow`          | Whether to show the scroll-down arrow.                                                   |
 | `downArrowImage`  | `string`           | -            | `arrowUrl`               | URL of an image to use in the scroll-down arrow instead of the built-in chevron.         |
 | `height`          | `number \| string` | `80`         | `peekAmount`             | Height of the format. A number is a percentage of `svh`; a string is used as CSS length. |
+| `pinning`         | `"fixed" \| "sticky"` | `"fixed"` | `pinning`             | Publisher only. `"sticky"` gives correct viewability in Safari and Firefox, see [Midscroll](/docs/formats/midscroll#viewability-in-safari-and-firefox). |

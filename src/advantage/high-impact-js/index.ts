@@ -163,6 +163,13 @@ const convertTemplateConfigToFormatOptions = (
             break;
     }
 
+    if (
+        templateConfig.pinning !== undefined &&
+        (template === "topscroll" || template === "midscroll")
+    ) {
+        options.pinning = templateConfig.pinning;
+    }
+
     // Apply z-index from template config or global config (matches original High Impact JS behavior)
     const zIndex = templateConfig.zIndex || _globalConfig.zIndex;
     if (zIndex !== undefined) {

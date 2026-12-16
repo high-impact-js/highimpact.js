@@ -2,6 +2,8 @@
  * @fileoverview Types for High Impact JS Compatibility Layer
  */
 
+import type { AdvantagePinning } from "../../types";
+
 /**
  * Plugin interface for compatibility layer
  */
@@ -44,6 +46,7 @@ export interface SlotConfig {
  * @property {boolean} [fadeOnScroll] - Enable/disable fade effect on scroll (topscroll)
  * @property {number} [topBarHeight] - Height of the top bar in pixels
  * @property {number} [bottomBarHeight] - Height of the bottom bar in pixels (midscroll)
+ * @property {"fixed"|"sticky"} [pinning] - How the ad is kept in place while the page scrolls (topscroll, midscroll)
  * @property {number} [zIndex] - Custom z-index for the ad unit
  */
 export interface TemplateConfig {
@@ -56,6 +59,7 @@ export interface TemplateConfig {
     fadeOnScroll?: boolean;
     topBarHeight?: number;
     bottomBarHeight?: number;
+    pinning?: AdvantagePinning;
     zIndex?: number;
 }
 

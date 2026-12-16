@@ -1,0 +1,26 @@
+/* sticky-pinning.css
+   Added on top of midscroll.css or topscroll.css when the publisher sets
+   pinning: "sticky". Applies while the wrapper has the attribute, so the
+   format can go back to position: fixed without replacing its stylesheet.
+
+   #container becomes a track that reaches two viewports past both ends of the
+   slot, clipped by :host. The ad sticks to the viewport inside the track from
+   before the slot is visible until after it has left. It looks the same as position: fixed, but the ad is now
+   clipped by a regular overflow box, which the IntersectionObserver of every
+   browser accounts for. */
+:host([data-adv-pinning="sticky"]) {
+    /* clip, not hidden: hidden makes :host a scroll container, and the ad
+       would stick to that instead of to the page. */
+    overflow: clip;
+    /* Unlike hidden, clip does not keep the slot clear of floats. */
+    display: flow-root;
+}
+:host([data-adv-pinning="sticky"]) #container {
+    top: -200vh;
+    bottom: -200vh;
+    height: auto;
+    clip-path: none;
+}
+:host([data-adv-pinning="sticky"]) #ad-slot {
+    position: sticky;
+}

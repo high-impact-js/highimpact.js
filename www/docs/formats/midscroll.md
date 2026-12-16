@@ -21,6 +21,7 @@ Midscroll accepts options. Without them it behaves as it always has: the ad cove
 | `scrollProgress` | `boolean` | `true` for `"scroll"`, otherwise `false` | Sends `SCROLL_PROGRESS` messages to the creative. |
 | `allowedBehaviors` | `("fixed" \| "scroll")[]` | all | Publisher only. The behaviors a creative may request. |
 | `topBarHeight` | `number` | `0` | Height in pixels of a fixed site header that covers the top of the viewport. |
+| `pinning` | `"fixed" \| "sticky"` | `"fixed"` | Publisher only. How `behavior: "fixed"` keeps the ad in place. `"sticky"` gives correct viewability in Safari and Firefox, see [Viewability in Safari and Firefox](#viewability-in-safari-and-firefox). |
 
 ### Publisher and creative options
 
@@ -58,6 +59,33 @@ Advantage.getInstance().configure({
     ]
 });
 ```
+
+### Viewability in Safari and Firefox
+
+By default the ad is kept in place with `position: fixed` and clipped with `clip-path`. Safari and Firefox do not account for that clipping when they measure viewability ([w3c/IntersectionObserver#505](https://github.com/w3c/IntersectionObserver/issues/505)). They report the ad as fully in view when it is hidden behind the page content, so viewability is much higher there than in Chrome.
+
+With `pinning: "sticky"`, the ad is kept in place with `position: sticky` and clipped with `overflow: clip`. It looks the same, and browsers report the share of the ad that is really visible. Expect viewability in Safari and Firefox to drop to about the same level as in Chrome.
+
+```typescript
+Advantage.getInstance().configure({
+    formatIntegrations: [
+        {
+            format: AdvantageFormatName.Midscroll,
+            options: { pinning: "sticky" }
+        }
+    ]
+});
+```
+
+With the [Slot API](/docs/migration/api):
+
+```js
+highImpactJs.setTemplateConfig("midscroll", { pinning: "sticky" });
+```
+
+Sticky does not work inside an element with `overflow: hidden`, `auto` or `scroll`. This includes pages where both `<html>` and `<body>` set `overflow-x: hidden`. The format notices this before the ad scrolls into view and goes back to `"fixed"`, so the ad still works but viewability is reported as before. To see which one is in use, scroll to the ad and look at the `data-adv-pinning` attribute on `<advantage-wrapper>`. If it says `fixed`, change `overflow: hidden` to `overflow: clip` on the elements around the ad.
+
+The [Topscroll](/docs/formats/topscroll) format has the same option. To compare the two, run `npm run dev` and open `/playground/local-dev/sticky-pinning/index.html`.
 
 ### Creative: scroll with the content and react to scroll progress
 

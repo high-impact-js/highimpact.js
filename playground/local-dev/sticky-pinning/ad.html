@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Ad that measures its own viewability</title>
+        <style>
+            html, body { margin: 0; height: 100%; }
+            body {
+                display: grid; place-items: center;
+                background: linear-gradient(#0048fb, #ffd400);
+                color: #fff; font: 700 32px system-ui, sans-serif;
+            }
+        </style>
+    </head>
+    <body>
+        AD
+        <script>
+            // Measures from inside the ad, like ad verification scripts do.
+            const threshold = Array.from({ length: 101 }, (_, i) => i / 100);
+            new IntersectionObserver(
+                (entries) =>
+                    parent.postMessage(
+                        { adRatio: entries[entries.length - 1].intersectionRatio },
+                        "*"
+                    ),
+                { threshold }
+            ).observe(document.documentElement);
+        </script>
+    </body>
+</html>

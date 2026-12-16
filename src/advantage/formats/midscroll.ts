@@ -9,12 +9,20 @@ import {
 } from "../../types";
 import styles from "./midscroll.css?inline";
 import scrollStyles from "./midscroll-scroll.css?inline";
+import stickyPinningStyles from "./sticky-pinning.css?inline";
 import {
     setDimensionsUntilAdvantageAdSlot,
     resetDimensionsUntilAdvantageAdSlot,
     getTopBarHeight,
+    onScrollFrame,
     resolveHeight
 } from "./format-helper";
+import {
+    startStickyPinning,
+    stopPositionCheck,
+    stopStickyPinning,
+    wantsStickyPinning
+} from "./pinning";
 
 /** Scroll trackers of active midscroll wrappers, removed on reset and close. */
 const scrollTrackers = new WeakMap<IAdvantageWrapper, () => void>();
@@ -121,11 +129,9 @@ const startScrollTracking = (
     topBarHeight: number
 ) => {
     stopScrollTracking(wrapper);
-    let rafId: number | null = null;
     let last = "";
 
     const update = () => {
-        rafId = null;
         const { progress, visibility } = calculateScrollProgress(
             wrapper.getBoundingClientRect(),
             window.innerHeight,
@@ -140,26 +146,14 @@ const startScrollTracking = (
             visibility
         });
     };
-    const schedule = () => {
-        if (rafId === null) rafId = requestAnimationFrame(update);
-    };
-
-    // Capture phase so scrolling inside any scroll container (not just the
-    // window) is seen too: element scroll events do not bubble.
-    window.addEventListener("scroll", schedule, {
-        capture: true,
-        passive: true
-    });
-    window.addEventListener("resize", schedule, { passive: true });
+    const { schedule, stop } = onScrollFrame(update);
     // The slot height can animate in, so measure again once it has settled.
     wrapper.addEventListener("transitionend", schedule);
     update();
 
     scrollTrackers.set(wrapper, () => {
-        window.removeEventListener("scroll", schedule, { capture: true });
-        window.removeEventListener("resize", schedule);
+        stop();
         wrapper.removeEventListener("transitionend", schedule);
-        if (rafId !== null) cancelAnimationFrame(rafId);
     });
 };
 
@@ -178,6 +172,7 @@ const clearProperties = (wrapper: IAdvantageWrapper) => {
  * - `scrollProgress`: send `SCROLL_PROGRESS` messages to the creative.
  *   Default `true` for `"scroll"`, `false` for `"fixed"`.
  * - `allowedBehaviors` (publisher only): behaviors a creative may request.
+ * - `pinning` (publisher only): how `"fixed"` keeps the ad in place.
  *
  * A creative's `height` is capped at the publisher's height.
  */
@@ -191,8 +186,15 @@ export const midscroll: AdvantageFormat = {
                 options,
                 context
             );
+            const sticky =
+                behavior === "fixed" && wantsStickyPinning(options, context);
+            stopStickyPinning(wrapper);
+            const extraStyles =
+                behavior === "scroll"
+                    ? scrollStyles
+                    : sticky && stickyPinningStyles;
             wrapper.insertCSS(
-                behavior === "scroll" ? `${styles}\n${scrollStyles}` : styles
+                extraStyles ? `${styles}\n${extraStyles}` : styles
             );
             if (ad) setDimensionsUntilAdvantageAdSlot(ad);
 
@@ -215,12 +217,14 @@ export const midscroll: AdvantageFormat = {
                     ? options.scrollProgress
                     : behavior === "scroll";
             if (sendProgress) startScrollTracking(wrapper, topBarHeight);
+            if (sticky) startStickyPinning(wrapper);
 
             resolve();
         });
     },
     reset: (wrapper, ad?) => {
         stopScrollTracking(wrapper);
+        stopStickyPinning(wrapper);
         if (ad) {
             resetDimensionsUntilAdvantageAdSlot(ad);
         }
@@ -229,6 +233,10 @@ export const midscroll: AdvantageFormat = {
     },
     close: (wrapper) => {
         stopScrollTracking(wrapper);
-        wrapper.animateClose(() => clearProperties(wrapper));
+        stopPositionCheck(wrapper);
+        wrapper.animateClose(() => {
+            stopStickyPinning(wrapper);
+            clearProperties(wrapper);
+        });
     }
 };

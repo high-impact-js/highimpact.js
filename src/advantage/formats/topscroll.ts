@@ -4,6 +4,7 @@ import {
     AdvantageFormatOptions
 } from "../../types";
 import topscrollCSS from "./topscroll.css?inline";
+import stickyPinningCSS from "./sticky-pinning.css?inline";
 import topscrollUICSS from "./topscroll-ui.css?inline";
 import {
     setDimensionsUntilAdvantageAdSlot,
@@ -11,6 +12,12 @@ import {
     getTopBarHeight,
     resolveHeight
 } from "./format-helper";
+import {
+    startStickyPinning,
+    stopPositionCheck,
+    stopStickyPinning,
+    wantsStickyPinning
+} from "./pinning";
 import logger from "../../utils/logging";
 
 const DEFAULT_HEIGHT = "80svh";
@@ -47,7 +54,7 @@ export const topscroll: AdvantageFormat = {
     name: AdvantageFormatName.TopScroll,
     description:
         "A format that sticks the ad to the top of the page as the user scrolls down.",
-    setup: (wrapper, ad, options) => {
+    setup: (wrapper, ad, options, context) => {
         const defaults: AdvantageFormatOptions = {
             closeButton: true,
             closeButtonText: "Close ad",
@@ -57,8 +64,12 @@ export const topscroll: AdvantageFormat = {
         const config = { ...defaults, ...(options || {}) };
 
         return new Promise((resolve) => {
-            // Inser the CSS for the top scroll format
-            wrapper.insertCSS(topscrollCSS);
+            const sticky = wantsStickyPinning(options, context);
+            stopStickyPinning(wrapper);
+            // Insert the CSS for the top scroll format
+            wrapper.insertCSS(
+                sticky ? `${topscrollCSS}\n${stickyPinningCSS}` : topscrollCSS
+            );
             // Set the styles for the ad iframe
             if (ad) {
                 setDimensionsUntilAdvantageAdSlot(ad);
@@ -114,6 +125,8 @@ export const topscroll: AdvantageFormat = {
             wrapper.uiLayer.insertCSS(topscrollUICSS);
             wrapper.uiLayer.changeContent(uiContainer);
 
+            if (sticky) startStickyPinning(wrapper);
+
             resolve();
         });
     },
@@ -149,13 +162,16 @@ export const topscroll: AdvantageFormat = {
         if (ad) {
             resetDimensionsUntilAdvantageAdSlot(ad);
         }
+        stopStickyPinning(wrapper);
         wrapper.resetCSS();
         wrapper.style.removeProperty("--adv-topscroll-height");
         wrapper.style.removeProperty("--adv-close-button-animation-duration");
         wrapper.uiLayer.style.removeProperty("--before-content");
     },
     close: (wrapper) => {
+        stopPositionCheck(wrapper);
         wrapper.animateClose(() => {
+            stopStickyPinning(wrapper);
             wrapper.resetCSS();
             wrapper.style.removeProperty("--adv-topscroll-height");
             wrapper.style.removeProperty(
