@@ -101,12 +101,16 @@ highImpactJs.setTemplateConfig("topscroll", {
 
 ### TemplateConfig
 
-| Property       | Type      | Templates            | Description                                                                                                                                                                                                    |
-| :------------- | :-------- | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `peekAmount`   | `string`  | topscroll, midscroll | How much of the viewport the format occupies, e.g. `"80vh"` or `"70%"`.                                                                                                                                        |
-| `fadeOnScroll` | `boolean` | topscroll            | Whether the ad fades as the user scrolls past it.                                                                                                                                                              |
-| `topBarHeight` | `number`  | topscroll, midscroll | Height in pixels of the site's top bar. Topscroll gets this much shorter so the bar below it is visible. Midscroll gets this much shorter and keeps the ad below the bar. Overrides the global `topBarHeight`. |
-| `zIndex`       | `number`  | all                  | CSS z-index applied to the wrapper element.                                                                                                                                                                    |
+| Property          | Type      | Templates            | Description                                                                                                                                                                                                    |
+| :---------------- | :-------- | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `peekAmount`      | `string`  | topscroll, midscroll | How much of the viewport the format occupies, e.g. `"80vh"` or `"70%"`.                                                                                                                                        |
+| `title`           | `string`  | topscroll            | Label of the close button. Default: `"Close ad"`.                                                                                                                                                              |
+| `showCloseButton` | `boolean` | topscroll            | Whether to show the close button. Default: `true`.                                                                                                                                                             |
+| `showDownArrow`   | `boolean` | topscroll            | Whether to show the scroll-down arrow. Default: `true`.                                                                                                                                                        |
+| `arrowUrl`        | `string`  | topscroll            | URL of an image to use in the scroll-down arrow instead of the built-in chevron.                                                                                                                               |
+| `fadeOnScroll`    | `boolean` | topscroll            | Whether the ad fades as the user scrolls past it.                                                                                                                                                              |
+| `topBarHeight`    | `number`  | topscroll, midscroll | Height in pixels of the site's top bar. Topscroll gets this much shorter so the bar below it is visible. Midscroll gets this much shorter and keeps the ad below the bar. Overrides the global `topBarHeight`. |
+| `zIndex`          | `number`  | all                  | CSS z-index applied to the wrapper element.                                                                                                                                                                    |
 
 ---
 

@@ -139,7 +139,14 @@ const convertTemplateConfigToFormatOptions = (
                     options.height = parseInt(match[1]);
                 }
             }
-            options.downArrow = true;
+            // Only set when configured: the format shows the arrow by default,
+            // and a forced value would override the format integration.
+            if (templateConfig.showDownArrow !== undefined) {
+                options.downArrow = templateConfig.showDownArrow;
+            }
+            if (templateConfig.arrowUrl) {
+                options.downArrowImage = templateConfig.arrowUrl;
+            }
             break;
 
         case "midscroll":

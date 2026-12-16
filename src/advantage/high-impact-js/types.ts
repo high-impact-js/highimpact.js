@@ -37,8 +37,9 @@ export interface SlotConfig {
  * @typedef {Object} TemplateConfig
  * @property {string} [contentWrapperSelector] - CSS selector for the content wrapper (skins template)
  * @property {string} [peekAmount] - Height of the visible area (e.g., '70vh') (topscroll, midscroll)
- * @property {string} [title] - Text for the scroll down message (topscroll)
- * @property {string} [arrowUrl] - Custom arrow icon URL (topscroll)
+ * @property {string} [title] - Label of the close button (topscroll)
+ * @property {string} [arrowUrl] - Custom scroll-down arrow icon URL (topscroll)
+ * @property {boolean} [showDownArrow] - Show/hide the scroll-down arrow (topscroll)
  * @property {boolean} [showCloseButton] - Show/hide close button (topscroll)
  * @property {boolean} [fadeOnScroll] - Enable/disable fade effect on scroll (topscroll)
  * @property {number} [topBarHeight] - Height of the top bar in pixels
@@ -50,6 +51,7 @@ export interface TemplateConfig {
     peekAmount?: string;
     title?: string;
     arrowUrl?: string;
+    showDownArrow?: boolean;
     showCloseButton?: boolean;
     fadeOnScroll?: boolean;
     topBarHeight?: number;

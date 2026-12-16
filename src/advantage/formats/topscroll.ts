@@ -96,6 +96,15 @@ export const topscroll: AdvantageFormat = {
             if (config?.downArrow) {
                 const downArrow = document.createElement("div");
                 downArrow.id = "down-arrow";
+                if (config.downArrowImage) {
+                    // Encode characters that would end the CSS string early,
+                    // e.g. the quotes in an inline SVG data URL.
+                    const url = config.downArrowImage.replace(
+                        /["\\\n\r]/g,
+                        (char) => encodeURIComponent(char)
+                    );
+                    downArrow.style.backgroundImage = `url("${url}")`;
+                }
                 downArrow.addEventListener("click", () =>
                     handleDownArrowClick(wrapper)
                 );
