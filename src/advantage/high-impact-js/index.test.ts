@@ -209,6 +209,28 @@ describe("High Impact JS Compatibility Layer", () => {
             expect(getFormatOptionsForFormat("WELCOME_PAGE")).toBeUndefined();
         });
 
+        it("should map the topscroll options", () => {
+            setTemplateConfig("topscroll", {
+                showCloseButton: false,
+                title: "Annonce",
+                showDownArrow: false,
+                arrowUrl: "https://example.com/arrow.svg"
+            });
+
+            expect(getFormatOptionsForFormat("TOPSCROLL")).toEqual({
+                closeButton: false,
+                closeButtonText: "Annonce",
+                downArrow: false,
+                downArrowImage: "https://example.com/arrow.svg"
+            });
+        });
+
+        it("should leave unset topscroll options to the format defaults", () => {
+            setTemplateConfig("topscroll", {});
+
+            expect(getFormatOptionsForFormat("TOPSCROLL")).toEqual({});
+        });
+
         it("should pass topBarHeight from template config, falling back to global config", () => {
             setConfig({ topBarHeight: 60 });
             setTemplateConfig("midscroll", { topBarHeight: 56 });

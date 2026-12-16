@@ -177,6 +177,11 @@ export interface AdvantageFormatOptions {
     closeButtonAnimationDuration?: number;
     downArrow?: boolean;
     /**
+     * URL of an image to show in the scroll-down arrow button instead of the
+     * built-in chevron. Used by the Topscroll format.
+     */
+    downArrowImage?: string;
+    /**
      * Height of the format.
      * A number is read as a percentage of the viewport height (`80` → `80vh`)
      * and must be between 0 and 100. A string is used as a CSS length, for

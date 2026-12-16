@@ -2,7 +2,7 @@ jest.mock("./topscroll.css?inline", () => ({ __esModule: true, default: "" }));
 jest.mock("./topscroll-ui.css?inline", () => ({ __esModule: true, default: "" }));
 
 import { resolveTopscrollHeight, topscroll } from "./topscroll";
-import { IAdvantageWrapper } from "../../types";
+import { AdvantageFormatOptions, IAdvantageWrapper } from "../../types";
 
 describe("resolveTopscrollHeight", () => {
     it("reads numbers and numeric strings as svh", () => {
@@ -59,5 +59,42 @@ describe("topscroll setup", () => {
         const ui = wrapper.uiLayer.changeContent.mock.calls[0][0] as HTMLElement;
         (ui.querySelector("#down-arrow") as HTMLElement).click();
         expect(scrollBy).toHaveBeenCalledWith({ top: 540, behavior: "smooth" });
+    });
+
+    const setupArrow = async (options?: AdvantageFormatOptions) => {
+        const wrapper = createWrapper();
+        await topscroll.setup(wrapper, undefined, options);
+        const ui = wrapper.uiLayer.changeContent.mock.calls[0][0] as HTMLElement;
+        return ui.querySelector("#down-arrow") as HTMLElement | null;
+    };
+
+    it("shows the built-in down arrow by default", async () => {
+        const arrow = await setupArrow();
+        expect(arrow).not.toBeNull();
+        expect(arrow!.style.backgroundImage).toBe("");
+    });
+
+    it("hides the down arrow when downArrow is false", async () => {
+        expect(
+            await setupArrow({ downArrow: false, downArrowImage: "/arrow.svg" })
+        ).toBeNull();
+    });
+
+    it("uses downArrowImage as the arrow image", async () => {
+        const arrow = await setupArrow({
+            downArrowImage: "https://example.com/arrow.svg"
+        });
+        expect(arrow!.style.backgroundImage).toContain(
+            "https://example.com/arrow.svg"
+        );
+    });
+
+    it("encodes quotes in downArrowImage", async () => {
+        const arrow = await setupArrow({
+            downArrowImage: 'data:image/svg+xml,<svg%20width="2"/>'
+        });
+        expect(arrow!.style.backgroundImage).toContain(
+            "data:image/svg+xml,<svg%20width=%222%22/>"
+        );
     });
 });
