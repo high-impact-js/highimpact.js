@@ -30,9 +30,9 @@ jobs:
             - name: Set up Node.js
               uses: actions/setup-node@v6
               with:
-                  # Release-It supports Node 22, and npm trusted publishing
-                  # requires Node 22.14.0 or newer.
-                  node-version: 22.14.0
+                  # Release-It 21 requires Node 22.22.2 or newer, and npm
+                  # trusted publishing requires Node 22.14.0 or newer.
+                  node-version: 22.24.0
                   registry-url: https://registry.npmjs.org
                   package-manager-cache: false
 
