@@ -1,0 +1,14 @@
+/* midscroll-scroll.css
+   Added on top of midscroll.css when the format runs with behavior "scroll".
+   The ad is no longer fixed behind the content: it fills the slot and
+   scrolls with the page like a regular element. */
+#container {
+    clip-path: none;
+}
+#ad-slot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}

@@ -8,26 +8,39 @@ import topscrollUICSS from "./topscroll-ui.css?inline";
 import {
     setDimensionsUntilAdvantageAdSlot,
     resetDimensionsUntilAdvantageAdSlot,
-    getTopBarHeight
+    getTopBarHeight,
+    resolveHeight
 } from "./format-helper";
 import logger from "../../utils/logging";
 
-const DEFAULT_HEIGHT = 80;
+const DEFAULT_HEIGHT = "80svh";
 
 /**
- * Handles the scroll behavior when the down arrow is clicked
- * @param height - The configured height of the ad (in vh percentage)
+ * Scrolls past the ad when the down arrow is clicked. Uses the rendered
+ * height of the wrapper, which already has the top bar subtracted, so it works
+ * for any CSS length.
  */
-const handleDownArrowClick = (height?: number, topBarHeight = 0) => {
+const handleDownArrowClick = (wrapper: HTMLElement) => {
     logger.debug("Down arrow clicked");
-    const scrollHeight =
-        height && height <= 100
-            ? window.innerHeight * (height / 100)
-            : window.innerHeight * (DEFAULT_HEIGHT / 100);
     window.scrollBy({
-        top: scrollHeight - topBarHeight,
+        top: wrapper.getBoundingClientRect().height,
         behavior: "smooth"
     });
+};
+
+/**
+ * Topscroll reads numeric heights as svh percentages (as before) and accepts
+ * any other CSS length. Invalid values fall back to the default height.
+ * @internal
+ */
+export const resolveTopscrollHeight = (
+    height: AdvantageFormatOptions["height"]
+): string => {
+    const value = resolveHeight(height, "svh");
+    if (!value && height !== undefined) {
+        logger.info("Topscroll: invalid height", height);
+    }
+    return value || DEFAULT_HEIGHT;
 };
 
 export const topscroll: AdvantageFormat = {
@@ -39,7 +52,6 @@ export const topscroll: AdvantageFormat = {
             closeButton: true,
             closeButtonText: "Close ad",
             downArrow: true,
-            height: DEFAULT_HEIGHT,
             closeButtonAnimationDuration: 0.5
         };
         const config = { ...defaults, ...(options || {}) };
@@ -56,14 +68,11 @@ export const topscroll: AdvantageFormat = {
             const uiContainer = document.createElement("div");
             uiContainer.id = "ui-container";
 
-            const height =
-                config.height && config.height <= 100
-                    ? config.height
-                    : DEFAULT_HEIGHT;
+            const height = resolveTopscrollHeight(config.height);
             const topBarHeight = getTopBarHeight(config);
             wrapper.style.setProperty(
                 "--adv-topscroll-height",
-                `calc(${height}svh - ${topBarHeight}px)`
+                `calc(${height} - ${topBarHeight}px)`
             );
 
             if (config?.closeButton) {
@@ -88,7 +97,7 @@ export const topscroll: AdvantageFormat = {
                 const downArrow = document.createElement("div");
                 downArrow.id = "down-arrow";
                 downArrow.addEventListener("click", () =>
-                    handleDownArrowClick(height, topBarHeight)
+                    handleDownArrowClick(wrapper)
                 );
                 uiContainer.appendChild(downArrow);
             }
@@ -124,7 +133,7 @@ export const topscroll: AdvantageFormat = {
         });
 
         downArrow.addEventListener("click", () =>
-            handleDownArrowClick(DEFAULT_HEIGHT)
+            handleDownArrowClick(wrapper)
         );
     },
     reset: (wrapper, ad?) => {

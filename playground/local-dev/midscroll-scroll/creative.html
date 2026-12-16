@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Scroll-driven creative</title>
+        <style>
+            html, body { margin: 0; height: 100%; overflow: hidden; }
+            body {
+                display: grid;
+                place-items: center;
+                font: 700 clamp(24px, 6vw, 64px) / 1.1 system-ui, sans-serif;
+                color: #fff;
+                /* Scroll-driven background, from the CSS variables. */
+                background: hsl(calc(220 + var(--adv-scroll-progress, 0) * 140) 70% 40%);
+            }
+            .offer { display: none; text-align: center; }
+            .offer.active { display: block; }
+            .bar {
+                position: fixed; left: 0; bottom: 0; height: 8px;
+                width: calc(var(--adv-scroll-progress, 0) * 100%);
+                background: #fff;
+            }
+            #readout { position: fixed; top: 12px; left: 12px; font-size: 14px; font-weight: 400; }
+        </style>
+        <script type="module" src="./creative.ts"></script>
+    </head>
+    <body>
+        <div id="readout"></div>
+        <div class="offer active">Offer A<br /><small>0–25%</small></div>
+        <div class="offer">Offer B<br /><small>25–50%</small></div>
+        <div class="offer">Offer C<br /><small>50–75%</small></div>
+        <div class="offer">Offer D<br /><small>75–100%</small></div>
+        <div class="bar"></div>
+    </body>
+</html>
