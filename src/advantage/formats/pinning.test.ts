@@ -22,13 +22,14 @@ type TestWrapper = IAdvantageWrapper & {
 let slotTop = 0;
 /** Where the ad ends up with each method. */
 let adTop = { sticky: 0, fixed: 0 };
-let observers: { callback: () => void; disconnected: boolean }[] = [];
+let observers: { callback: () => void; targets: Element[]; disconnected: boolean }[] = [];
 
 const createWrapper = () => {
     const wrapper = document.createElement("div") as any;
     wrapper.container = document.createElement("div");
     wrapper.content = document.createElement("div");
     wrapper.content.className = "content";
+    Object.defineProperty(wrapper.content, "offsetHeight", { value: 800, configurable: true });
     wrapper.append(wrapper.container);
     wrapper.container.append(wrapper.content);
     wrapper.insertCSS = jest.fn();
@@ -55,6 +56,15 @@ const scrollPage = async () => {
     await nextFrame();
 };
 
+/** Everything on the page that can start a position check. */
+const changePage = async () => {
+    document.body.dispatchEvent(new Event("animationend"));
+    document.body.dispatchEvent(new Event("transitionend"));
+    document.body.toggleAttribute("data-changed");
+    document.documentElement.toggleAttribute("data-changed");
+    await scrollPage();
+};
+
 const context = (publisherOptions: any, creativeOptions: any = {}) => ({
     publisherOptions,
     creativeOptions
@@ -70,12 +80,13 @@ beforeEach(() => {
     adTop = { sticky: 0, fixed: 0 };
     observers = [];
     (window as any).IntersectionObserver = class {
-        entry = { callback: () => {}, disconnected: false };
-        constructor(private callback: () => void) {
+        entry = { callback: () => {}, targets: [] as Element[], disconnected: false };
+        constructor(callback: () => void) {
+            this.entry.callback = callback;
             observers.push(this.entry);
         }
-        observe() {
-            this.entry.callback = this.callback;
+        observe(target: Element) {
+            this.entry.targets.push(target);
         }
         disconnect() {
             this.entry.disconnected = true;
@@ -152,14 +163,55 @@ describe.each<[string, AdvantageFormat]>([
         expect(wrapper.getAttribute(ATTRIBUTE)).toBe("fixed");
     });
 
-    it("checks the position when the visible share of the ad changes", async () => {
+    it("checks the position when the visible share of the ad or the slot changes", async () => {
         const wrapper = await setup(createWrapper());
         await nextFrame();
-        // For example a dialog that locks scrolling: no scroll or resize event.
+        expect(observers[0].targets).toEqual([wrapper.content, wrapper]);
         adTop.sticky = -300;
         observers[0].callback();
         await nextFrame();
         expect(wrapper.getAttribute(ATTRIBUTE)).toBe("fixed");
+    });
+
+    it.each(["documentElement", "body"] as const)(
+        "checks the position before the next frame when document.%s changes",
+        async (element) => {
+            const wrapper = await setup(createWrapper());
+            await nextFrame();
+            adTop.sticky = -300;
+            document[element].style.overflow = "hidden"; // A dialog locks scrolling
+            await Promise.resolve();
+            expect(wrapper.getAttribute(ATTRIBUTE)).toBe("fixed");
+            document[element].style.overflow = "";
+        }
+    );
+
+    it.each(["animationend", "transitionend"])("tries sticky again on %s around the slot", async (name) => {
+        adTop.sticky = -300;
+        const wrapper = await setup(createWrapper());
+        await nextFrame();
+        expect(wrapper.getAttribute(ATTRIBUTE)).toBe("fixed");
+        adTop.sticky = 0;
+
+        // Something else on the page, such as a hover effect.
+        const other = document.body.appendChild(document.createElement("p"));
+        other.dispatchEvent(new Event(name, { bubbles: true }));
+        expect(wrapper.getAttribute(ATTRIBUTE)).toBe("fixed");
+
+        document.body.dispatchEvent(new Event(name, { bubbles: true }));
+        expect(wrapper.getAttribute(ATTRIBUTE)).toBe("sticky");
+    });
+
+    it("does not try fixed when the page is zoomed with CSS", async () => {
+        const wrapper = createWrapper();
+        wrapper.content.style.top = "80px";
+        // Measured positions are zoomed, computed offsets are not.
+        Object.defineProperty(wrapper.content, "offsetHeight", { value: 1000 });
+        adTop = { sticky: 64, fixed: 64 };
+        await setup(wrapper);
+        const setAttribute = jest.spyOn(wrapper, "setAttribute");
+        await scrollPage();
+        expect(setAttribute).not.toHaveBeenCalled();
     });
 
     it("allows for the ad's own top offset", async () => {
@@ -253,7 +305,7 @@ describe.each<[string, AdvantageFormat]>([
         expect(wrapper.hasAttribute(ATTRIBUTE)).toBe(false);
         expect(observers[0].disconnected).toBe(true);
         adTop.sticky = -300;
-        await scrollPage();
+        await changePage();
         expect(wrapper.hasAttribute(ATTRIBUTE)).toBe(false);
     });
 
@@ -262,7 +314,7 @@ describe.each<[string, AdvantageFormat]>([
         format.close!(wrapper);
         expect(observers[0].disconnected).toBe(true);
         adTop.sticky = -300;
-        await scrollPage();
+        await changePage();
         expect(wrapper.getAttribute(ATTRIBUTE)).toBe("sticky");
         wrapper.animateClose.mock.calls[0][0]();
         expect(wrapper.hasAttribute(ATTRIBUTE)).toBe(false);

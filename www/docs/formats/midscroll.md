@@ -89,6 +89,8 @@ Sticky does not work inside an element with `overflow: hidden`, `auto` or `scrol
 
 To see which one is in use, scroll until the ad is partly out of view and look at the `data-adv-pinning` attribute on `<advantage-wrapper>`. If it says `fixed`, change `overflow: hidden` to `overflow: clip` on the elements around the ad. If such an element contains floats, also give it `display: flow-root`, because `clip` does not keep floats inside it.
 
+If your CSS gives `<advantage-wrapper>` padding, or a `min-height` larger than the format, the ad also fills that extra space with sticky. Use `:not([current-format])` on such rules, so they only apply before the format has started.
+
 The [Topscroll](/docs/formats/topscroll) format has the same option. To compare the two, run `npm run dev` and open `/playground/local-dev/sticky-pinning/index.html`.
 
 ### Creative: scroll with the content and react to scroll progress

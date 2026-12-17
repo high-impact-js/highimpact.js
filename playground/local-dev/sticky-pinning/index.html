@@ -40,16 +40,18 @@
                     <li><a href="?format=midscroll&pinning=sticky&page=float">Next to a floated element</a></li>
                 </ul>
             </div>
-            <advantage-wrapper>
-                <div slot="advantage-ad-slot">
-                    <iframe
-                        src="./ad.html"
-                        title="advantage-ad"
-                        style="border: 0; width: 320px; height: 320px; display: block"
-                        scrolling="no"
-                    ></iframe>
-                </div>
-            </advantage-wrapper>
+            <div id="slot">
+                <advantage-wrapper>
+                    <div slot="advantage-ad-slot">
+                        <iframe
+                            src="./ad.html"
+                            title="advantage-ad"
+                            style="border: 0; width: 320px; height: 320px; display: block"
+                            scrolling="no"
+                        ></iframe>
+                    </div>
+                </advantage-wrapper>
+            </div>
             <div class="content spacer">More content after the ad…</div>
             <div class="spacer"></div>
         </main>

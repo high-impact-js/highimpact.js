@@ -175,6 +175,127 @@ describe("pinning: sticky", () => {
         });
     }
 
+    // The ad moves with its slot here, so its visible share does not change.
+    it("does not move a topscroll when a dialog locks scrolling", () => {
+        open("format=topscroll&pinning=sticky");
+        scrollSlotTo(-300);
+        cy.wait(200);
+        expectMeasurement(expectSticky);
+        setOverflow("hidden", "html", "body");
+        expectMeasurement(expectFixedInPlace);
+    });
+
+    it("never shows an empty slot when a dialog locks scrolling", () => {
+        open("format=midscroll&pinning=sticky");
+        scrollSlotTo(200);
+        cy.wait(200);
+        cy.document().then(async (doc) => {
+            doc.documentElement.style.overflow = doc.body.style.overflow = "hidden";
+            await Promise.resolve(); // Before the browser paints
+            expect(doc.elementFromPoint(500, 500)?.tagName).to.equal("IFRAME");
+        });
+    });
+
+    it("keeps the ad in its slot when an ancestor becomes a scroll container", () => {
+        open("format=midscroll&pinning=sticky");
+        scrollSlotTo(200);
+        cy.wait(200);
+        setOverflow("hidden", "main"); // No scroll, and no change on <html> or <body>
+        expectMeasurement(expectFixedInPlace);
+    });
+
+    it("shows the ad when a hidden slot is shown inside a scroll container", () => {
+        open("format=midscroll&pinning=sticky");
+        setOverflow("hidden", "main");
+        const display = (value: string) =>
+            cy.get<HTMLElement>("#slot").then(($el) => void ($el[0].style.display = value));
+        display("none");
+        cy.window().then((win) => win.scrollTo(0, 1000));
+        cy.wait(200);
+        display("");
+        expectMeasurement((m) => {
+            expectFixedInPlace(m);
+            expect(m.visible, "visible share").to.be.greaterThan(0);
+        });
+    });
+
+    it("stays sticky when the ad has a margin", () => {
+        open("format=midscroll&pinning=sticky");
+        cy.get("[slot='advantage-ad-slot']").invoke("css", "margin", "24px 0");
+        for (const top of [3 * HEIGHT, 1.2 * HEIGHT, 200, -1.2 * HEIGHT]) {
+            cy.get("#before").invoke("css", "height", "400vh");
+            scrollSlotTo(top);
+            cy.wait(100);
+            expectMeasurement(expectSticky);
+        }
+    });
+
+    it("keeps a topscroll that is taller than two viewports in place", () => {
+        open("format=topscroll&pinning=sticky&height=2400px");
+        for (const top of [-1800, -2300]) {
+            scrollSlotTo(top);
+            expectMeasurement((m) => {
+                expectSticky(m);
+                expect(m.adTop, `ad position, slot at ${top}`).to.be.closeTo(0, 1);
+            });
+        }
+    });
+
+    it("does not switch method while scrolling on a zoomed page", () => {
+        open("format=midscroll&pinning=sticky&topBarHeight=80");
+        cy.get("html").invoke("css", "zoom", "0.9");
+        scrollSlotTo(300);
+        cy.wait(200);
+        cy.get("advantage-wrapper").then(($el) => {
+            const changes = cy.stub().as("changes");
+            const win = $el[0].ownerDocument.defaultView as any;
+            new win.MutationObserver(changes).observe($el[0], {
+                attributeFilter: ["data-adv-pinning"]
+            });
+        });
+        scrollSlotTo(100);
+        cy.wait(200);
+        expectMeasurement(expectSticky);
+        cy.get("@changes").should("not.have.been.called");
+    });
+
+    it("returns to sticky when an entrance animation ends", () => {
+        open("format=topscroll&pinning=sticky");
+        cy.document().then((doc) => {
+            const bar = doc.createElement("div");
+            bar.style.height = "60px";
+            doc.querySelector("main")!.before(bar);
+            const style = doc.createElement("style");
+            style.textContent = `
+                @keyframes enter { from { transform: translateY(20px); } }
+                main { animation: enter 1s; }`;
+            doc.head.append(style);
+        });
+        cy.window().trigger("resize");
+        expectMeasurement((m) => expect(m.pinning).to.equal("fixed"));
+        expectMeasurement(expectSticky);
+    });
+
+    it("keeps the slot clear of floats when the page sets display: block", () => {
+        const slotTop = () =>
+            cy.get("advantage-wrapper").then(($el) => {
+                $el[0].style.display = "block";
+                return $el[0].getBoundingClientRect().top + $el[0].ownerDocument.defaultView!.scrollY;
+            });
+        open("format=midscroll&pinning=fixed&page=float");
+        slotTop().then((fixed) => {
+            open("format=midscroll&pinning=sticky&page=float");
+            slotTop().should("equal", fixed);
+        });
+    });
+
+    // Without it, the clipped edge lags behind the page while scrolling in
+    // Safari. No automated browser shows that, so this only guards the rule.
+    it("moves the ad to its own layer for Safari", () => {
+        open("format=midscroll&pinning=sticky");
+        cy.get("advantage-wrapper").shadow().find("#ad-slot").should("not.have.css", "transform", "none");
+    });
+
     it("stays sticky when the page content moves in while the ad starts", () => {
         open("format=topscroll&pinning=sticky");
         cy.get("main").invoke("css", "transform", "translateY(20px)");

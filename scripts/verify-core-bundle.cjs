@@ -12,11 +12,11 @@ const gzipBytes = gzipSync(bundle, { level: 9 }).byteLength;
 // Midscroll preset should win part of this back.
 // Gzip raised again to 14_900 for the shared height resolver and the
 // publisher-only option filter, leaving some headroom for the next change.
-// Raised by 1.5 KB minified / 0.4 KB gzip for sticky pinning (pinning option).
+// Raised by 2.0 KB minified / 0.6 KB gzip for sticky pinning (pinning option).
 // Making it the only method would win back most of this.
 const limits = {
-    minifiedBytes: 46_000,
-    gzipBytes: 15_300
+    minifiedBytes: 46_500,
+    gzipBytes: 15_500
 };
 const forbiddenCompatibilityMarkers = [
     "highImpactJs",
