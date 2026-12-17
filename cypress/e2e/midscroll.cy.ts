@@ -15,12 +15,14 @@ const open = (behavior: "fixed" | "scroll") => {
         main.innerHTML = `
             <div style="height: 1200px"></div>
             <advantage-wrapper>
-                <div slot="advantage-ad-slot"><iframe srcdoc="Ad"></iframe></div>
+                <div slot="advantage-ad-slot" style="height: 100%">
+                    <a id="ad" href="#ad" style="display: block; height: 100%">Ad</a>
+                </div>
             </advantage-wrapper>
             <div style="height: 2000px"></div>`;
         doc.body.replaceChildren(main);
         const wrapper = main.querySelector<any>("advantage-wrapper")!;
-        await wrapper.forceFormat("MIDSCROLL", wrapper.querySelector("iframe"), { behavior });
+        await wrapper.forceFormat("MIDSCROLL", undefined, { behavior });
         // Half the slot is in view, below the page content.
         doc.defaultView!.scrollBy(0, wrapper.getBoundingClientRect().top - HEIGHT / 2);
     });
@@ -35,15 +37,31 @@ describe("midscroll layering", () => {
     for (const behavior of ["fixed", "scroll"] as const) {
         it(`shows the ad above the page background, inside its slot: ${behavior}`, () => {
             open(behavior);
-            tagAt(HEIGHT * 0.25).should("not.equal", "IFRAME");
-            tagAt(HEIGHT * 0.75).should("equal", "IFRAME");
+            tagAt(HEIGHT * 0.25).should("not.equal", "A");
+            tagAt(HEIGHT * 0.75).should("equal", "A");
+        });
+
+        it(`lets the visitor click the ad: ${behavior}`, () => {
+            open(behavior);
+            cy.get("#ad").then(($ad) => {
+                $ad[0].addEventListener("click", cy.stub().as("click"));
+            });
+            cy.window().then((win) => win.scrollBy(0, HEIGHT / 2)); // Slot fills the screen
+            // Fails if something else covers the ad.
+            cy.get("#ad").click({ scrollBehavior: false });
+            cy.get("@click").should("have.been.calledOnce");
         });
     }
 
-    // Without it, Safari 26 and later colours its toolbar after the ad. No
-    // automated browser shows that, so this only guards the rule.
-    it("keeps Safari from colouring its toolbar after the ad", () => {
+    // Otherwise Safari 26 and later colours its toolbar after the ad. No
+    // automated browser shows that, so this only guards the sizes it depends on.
+    it("makes the fixed element taller than the screen, but not the ad", () => {
         open("fixed");
-        cy.get("advantage-wrapper").shadow().find("#ad-slot").should("have.css", "z-index", "-1");
+        cy.get("#ad").invoke("outerHeight").should("equal", HEIGHT);
+        cy.get("advantage-wrapper")
+            .shadow()
+            .find("#ad-slot")
+            .invoke("outerHeight")
+            .should("be.greaterThan", HEIGHT * 1.05);
     });
 });

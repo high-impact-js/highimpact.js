@@ -4,19 +4,18 @@
     --adv-top-bar: 0px;
     display: block;
     position: relative;
-    width: 100vw;
-    height: calc(var(--adv-midscroll-height) - var(--adv-top-bar));
     overflow: hidden;
     transition: height 0.5s ease-out;
+}
+:host,
+#container {
+    width: 100vw;
+    height: calc(var(--adv-midscroll-height) - var(--adv-top-bar));
 }
 #container {
     position: absolute;
     top: 0;
-    width: 100vw;
-    height: calc(var(--adv-midscroll-height) - var(--adv-top-bar));
     clip-path: inset(0px 0px 0px 0px);
-    /* Keeps #ad-slot, with its negative z-index, above page backgrounds. */
-    z-index: 0;
 }
 /* The ad stays full viewport; :host and #container clip it to the
    configured height so scrolling reveals it through that window. */
@@ -27,6 +26,7 @@
     height: calc(100vh - var(--adv-top-bar));
     /* Safari 26 and later colours its toolbar after a fixed or sticky element
        at the edge of the screen, and keeps the colour after the element has
-       left the view. It skips full-screen elements with a negative z-index. */
-    z-index: -1;
+       left the view. It skips elements taller than the screen, so this adds
+       height below the screen without changing the size of the ad. */
+    border-bottom: 50vh solid transparent;
 }
