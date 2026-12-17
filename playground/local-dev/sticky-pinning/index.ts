@@ -73,6 +73,9 @@ const readout = document.getElementById("readout")!;
 const percent = (value: number) => `${Math.round(value * 100)}%`.padStart(4);
 const measure = () => ({
     pinning: wrapper.getAttribute("data-adv-pinning") ?? "fixed",
+    // The method the browser really uses, and what clips the ad.
+    position: getComputedStyle(wrapper.content).position,
+    overflow: getComputedStyle(wrapper).overflowY,
     adTop: wrapper.content.getBoundingClientRect().top,
     visible: visibleShare(),
     reportedByPage: reported.page,

@@ -21,6 +21,7 @@ import {
     ADVANTAGE
 } from "../utils";
 
+import { stopStickyPinning } from "./formats/pinning";
 import { AdvantageAdSlotResponder } from "./messaging/publisher-side";
 
 /**
@@ -430,6 +431,10 @@ export class AdvantageWrapper extends HTMLElement implements IAdvantageWrapper {
                     integration,
                     config: mergedConfig
                 };
+
+                // A previous format can still be closing, in which case its
+                // own cleanup does not run anymore.
+                stopStickyPinning(this);
 
                 // 1. First we call the format setup function with optional user defined format options.
                 // High Impact JS template config has the lowest priority so that

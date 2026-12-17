@@ -167,6 +167,18 @@ describe("active wrapper lifecycle configuration", () => {
     });
 });
 
+describe("sticky pinning", () => {
+    // A close animation that is interrupted by the next ad does not clean up.
+    it("does not carry over to the next format", async () => {
+        const { format } = definitions();
+        Advantage.getInstance().configure({ formats: [format] });
+        const wrapper = createWrapper();
+        wrapper.setAttribute("data-adv-pinning", "sticky");
+        await wrapper.morphIntoFormat("CUSTOM");
+        expect(wrapper.hasAttribute("data-adv-pinning")).toBe(false);
+    });
+});
+
 describe("wrapper layout without a format", () => {
     const shadowCSS = (wrapper: IAdvantageWrapper) => {
         const root = wrapper.shadowRoot!;

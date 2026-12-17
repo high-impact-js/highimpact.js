@@ -236,8 +236,9 @@ export interface AdvantageFormatOptions {
      *   Safari and Firefox do not account for the clipping when they measure
      *   viewability, and report the ad as in view when it is not.
      * - `"sticky"`: `position: sticky`, clipped with `overflow: clip`, which
-     *   is measured correctly. Goes back to `"fixed"` on pages where sticky
-     *   does not work, for example inside an element with `overflow: hidden`.
+     *   is measured correctly. Uses `"fixed"` for as long as sticky does not
+     *   work on the page, for example inside an element with
+     *   `overflow: hidden`.
      *
      * The wrapper's `data-adv-pinning` attribute shows which one is in use
      * after `"sticky"` was requested.

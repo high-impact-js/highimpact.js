@@ -65,7 +65,6 @@ export const topscroll: AdvantageFormat = {
 
         return new Promise((resolve) => {
             const sticky = wantsStickyPinning(options, context);
-            stopStickyPinning(wrapper);
             // Insert the CSS for the top scroll format
             wrapper.insertCSS(
                 sticky ? `${topscrollCSS}\n${stickyPinningCSS}` : topscrollCSS

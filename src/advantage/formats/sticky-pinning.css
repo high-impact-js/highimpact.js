@@ -5,13 +5,16 @@
 
    #container becomes a track that reaches two viewports past both ends of the
    slot, clipped by :host. The ad sticks to the viewport inside the track from
-   before the slot is visible until after it has left. It looks the same as position: fixed, but the ad is now
-   clipped by a regular overflow box, which the IntersectionObserver of every
-   browser accounts for. */
+   before the slot is visible until after it has left. It looks the same as
+   position: fixed, but the ad is now clipped by a regular overflow box, which
+   the IntersectionObserver of every browser accounts for. */
 :host([data-adv-pinning="sticky"]) {
     /* clip, not hidden: hidden makes :host a scroll container, and the ad
-       would stick to that instead of to the page. */
-    overflow: clip;
+       would stick to that instead of to the page. Important, since nothing
+       else clips the track if the page sets overflow on the wrapper. */
+    overflow: clip !important;
+    /* overflow does not clip position: fixed elements inside the ad. */
+    clip-path: inset(0);
     /* Unlike hidden, clip does not keep the slot clear of floats. */
     display: flow-root;
 }

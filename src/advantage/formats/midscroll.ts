@@ -188,7 +188,6 @@ export const midscroll: AdvantageFormat = {
             );
             const sticky =
                 behavior === "fixed" && wantsStickyPinning(options, context);
-            stopStickyPinning(wrapper);
             const extraStyles =
                 behavior === "scroll"
                     ? scrollStyles

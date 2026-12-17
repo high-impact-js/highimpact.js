@@ -66,6 +66,8 @@ By default the ad is kept in place with `position: fixed` and clipped with `clip
 
 With `pinning: "sticky"`, the ad is kept in place with `position: sticky` and clipped with `overflow: clip`. It looks the same, and browsers report the share of the ad that is really visible. Expect viewability in Safari and Firefox to drop to about the same level as in Chrome.
 
+Measurements that your page makes itself, with an `IntersectionObserver` on the ad iframe, can also change in Chrome. With `position: fixed`, Chrome does not always update them while the page scrolls. Measurements made inside the ad are not affected.
+
 ```typescript
 Advantage.getInstance().configure({
     formatIntegrations: [
@@ -83,7 +85,9 @@ With the [Slot API](/docs/migration/api):
 highImpactJs.setTemplateConfig("midscroll", { pinning: "sticky" });
 ```
 
-Sticky does not work inside an element with `overflow: hidden`, `auto` or `scroll`. This includes pages where both `<html>` and `<body>` set `overflow-x: hidden`. The format notices this before the ad scrolls into view and goes back to `"fixed"`, so the ad still works but viewability is reported as before. To see which one is in use, scroll to the ad and look at the `data-adv-pinning` attribute on `<advantage-wrapper>`. If it says `fixed`, change `overflow: hidden` to `overflow: clip` on the elements around the ad.
+Sticky does not work inside an element with `overflow: hidden`, `auto` or `scroll`. This includes pages where both `<html>` and `<body>` set `overflow-x: hidden`. The format notices this and uses `"fixed"` instead, so the ad still works but viewability is reported as before. If the cause is temporary, such as a dialog that locks scrolling, it returns to sticky once the ad has been scrolled out of view.
+
+To see which one is in use, scroll until the ad is partly out of view and look at the `data-adv-pinning` attribute on `<advantage-wrapper>`. If it says `fixed`, change `overflow: hidden` to `overflow: clip` on the elements around the ad. If such an element contains floats, also give it `display: flow-root`, because `clip` does not keep floats inside it.
 
 The [Topscroll](/docs/formats/topscroll) format has the same option. To compare the two, run `npm run dev` and open `/playground/local-dev/sticky-pinning/index.html`.
 
