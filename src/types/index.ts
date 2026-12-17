@@ -156,6 +156,9 @@ export interface AdvantageFormat {
 /** Scroll behaviour of the Midscroll format. */
 export type AdvantageMidscrollBehavior = "fixed" | "scroll";
 
+/** How a format keeps the ad in place while the page scrolls over it. */
+export type AdvantagePinning = "fixed" | "sticky";
+
 /**
  * Where the options passed to a format's setup came from. `options` is the
  * merged result; use this to let publisher settings limit what a creative
@@ -225,6 +228,27 @@ export interface AdvantageFormatOptions {
      * `"scroll"` and `false` otherwise.
      */
     scrollProgress?: boolean;
+    /**
+     * Publisher only: how the ad is kept in place while the page scrolls over
+     * it. Both look the same to the user. Ignored when sent by a creative.
+     *
+     * - `"fixed"` (default): `position: fixed`, clipped with `clip-path`.
+     *   Safari and Firefox do not account for the clipping when they measure
+     *   viewability, and report the ad as in view when it is not.
+     * - `"sticky"`: `position: sticky`, clipped with `overflow: clip`, which
+     *   is measured correctly. Uses `"fixed"` for as long as sticky does not
+     *   work on the page, for example inside an element with
+     *   `overflow: hidden`.
+     *
+     * The wrapper's `data-adv-pinning` attribute shows which one is in use
+     * after `"sticky"` was requested.
+     *
+     * Used by the Topscroll format and by the Midscroll format when its
+     * `behavior` is `"fixed"`.
+     *
+     * @default "fixed"
+     */
+    pinning?: AdvantagePinning;
     topBarHeight?: number;
     sessionID?: string;
     /**

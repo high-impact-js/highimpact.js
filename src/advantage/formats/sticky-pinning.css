@@ -1,0 +1,37 @@
+/* sticky-pinning.css
+   Added on top of midscroll.css or topscroll.css when the publisher sets
+   pinning: "sticky". Applies while the wrapper has the attribute, so the
+   format can go back to position: fixed without replacing its stylesheet.
+
+   #container becomes a track that reaches two viewports past both ends of the
+   slot, clipped by :host. The ad sticks to the viewport inside the track from
+   before the slot is visible until after it has left. It looks the same as
+   position: fixed, but the ad is now clipped by a regular overflow box, which
+   the IntersectionObserver of every browser accounts for. */
+:host([data-adv-pinning="sticky"]) {
+    /* clip, not hidden: hidden makes :host a scroll container, and the ad
+       would stick to that instead of to the page. Important, since nothing
+       else clips the track if the page sets overflow on the wrapper. */
+    overflow: clip !important;
+    /* Unlike hidden, clip does not keep the slot clear of floats. align-content
+       does the same if the page sets display: block on the wrapper. */
+    display: flow-root;
+    align-content: start;
+}
+:host([data-adv-pinning="sticky"]) #container {
+    top: -200vh;
+    /* A topscroll can be taller than two viewports. */
+    bottom: calc(-1 * max(200vh, var(--adv-topscroll-height, 0px)));
+    height: auto;
+    clip-path: none;
+}
+:host([data-adv-pinning="sticky"]) #ad-slot {
+    position: sticky;
+    /* Keeps margins inside the ad from moving it. */
+    display: flow-root;
+    /* Safari scrolls separately from the page's main thread. Without a
+       transform (will-change is not enough), the edge where the ad is clipped
+       stays behind while scrolling. This also clips position: fixed elements
+       inside the ad, which overflow does not do on its own. */
+    transform: translateZ(0);
+}

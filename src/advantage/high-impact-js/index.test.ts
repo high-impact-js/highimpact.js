@@ -225,6 +225,16 @@ describe("High Impact JS Compatibility Layer", () => {
             });
         });
 
+        it("should pass pinning to the formats that support it", () => {
+            for (const template of ["topscroll", "midscroll", "double-fullscreen"]) {
+                setTemplateConfig(template, { pinning: "sticky" });
+            }
+
+            expect(getFormatOptionsForFormat("TOPSCROLL")).toEqual({ pinning: "sticky" });
+            expect(getFormatOptionsForFormat("MIDSCROLL")).toEqual({ pinning: "sticky" });
+            expect(getFormatOptionsForFormat("DOUBLE_MIDSCROLL")).toEqual({});
+        });
+
         it("should leave unset topscroll options to the format defaults", () => {
             setTemplateConfig("topscroll", {});
 

@@ -110,6 +110,7 @@ highImpactJs.setTemplateConfig("topscroll", {
 | `arrowUrl`        | `string`  | topscroll            | URL of an image to use in the scroll-down arrow instead of the built-in chevron.                                                                                                                               |
 | `fadeOnScroll`    | `boolean` | topscroll            | Whether the ad fades as the user scrolls past it.                                                                                                                                                              |
 | `topBarHeight`    | `number`  | topscroll, midscroll | Height in pixels of the site's top bar. Topscroll gets this much shorter so the bar below it is visible. Midscroll gets this much shorter and keeps the ad below the bar. Overrides the global `topBarHeight`. |
+| `pinning`         | `string`  | topscroll, midscroll | How the ad is kept in place: `"fixed"` (default) or `"sticky"`, which gives correct [viewability in Safari and Firefox](/docs/formats/midscroll#viewability-in-safari-and-firefox).                            |
 | `zIndex`          | `number`  | all                  | CSS z-index applied to the wrapper element.                                                                                                                                                                    |
 
 ---

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Sticky pinning</title>
+        <style>
+            body { margin: 0; font-family: system-ui, sans-serif; }
+            body[data-page="hidden"] main { overflow: hidden; }
+            .content { max-width: 640px; margin: 0 auto; padding: 24px 16px; line-height: 1.6; }
+            .spacer { height: 150vh; }
+            .float { float: left; width: 120px; height: 120px; background: #999; }
+            #readout {
+                position: fixed; right: 8px; bottom: 8px; z-index: 10;
+                padding: 8px 12px; border-radius: 6px;
+                background: rgba(0, 0, 0, 0.8); color: #fff;
+                font: 13px/1.5 ui-monospace, monospace; pointer-events: none;
+            }
+        </style>
+        <script type="module" src="./index.ts"></script>
+    </head>
+    <body>
+        <main>
+            <div class="content spacer" id="before">
+                <h1>Sticky pinning</h1>
+                <p>
+                    Scroll past the ad. The box in the corner compares how much
+                    of the ad is visible with what the browser reports. With
+                    <code>pinning: "fixed"</code>, Safari and Firefox report
+                    too much.
+                </p>
+                <ul>
+                    <li><a href="?format=midscroll&pinning=sticky">Midscroll, sticky</a></li>
+                    <li><a href="?format=midscroll&pinning=fixed">Midscroll, fixed (default)</a></li>
+                    <li><a href="?format=midscroll&pinning=sticky&height=60&topBarHeight=50">Midscroll, sticky, 60vh, 50px top bar</a></li>
+                    <li><a href="?format=topscroll&pinning=sticky">Topscroll, sticky</a></li>
+                    <li><a href="?format=topscroll&pinning=fixed">Topscroll, fixed (default)</a></li>
+                    <li><a href="?format=midscroll&pinning=sticky&page=hidden">Ancestor with overflow: hidden, falls back to fixed</a></li>
+                    <li><a href="?format=midscroll&pinning=sticky&page=late">The same, added after the format has started</a></li>
+                    <li><a href="?format=midscroll&pinning=sticky&page=float">Next to a floated element</a></li>
+                </ul>
+            </div>
+            <div id="slot">
+                <advantage-wrapper>
+                    <div slot="advantage-ad-slot">
+                        <iframe
+                            src="./ad.html"
+                            title="advantage-ad"
+                            style="border: 0; width: 320px; height: 320px; display: block"
+                            scrolling="no"
+                        ></iframe>
+                    </div>
+                </advantage-wrapper>
+            </div>
+            <div class="content spacer">More content after the ad…</div>
+            <div class="spacer"></div>
+        </main>
+        <div id="readout"></div>
+    </body>
+</html>

@@ -155,13 +155,27 @@ describe("active wrapper lifecycle configuration", () => {
             height: 50,
             allowedOrigins: ["https://evil.example"],
             dangerouslyAllowAllOrigins: true,
-            allowedBehaviors: ["scroll"]
+            allowedBehaviors: ["scroll"],
+            pinning: "sticky"
         } as any);
         const [, , options, context] = format.setup.mock.calls.at(-1)!;
         expect(context.creativeOptions).toEqual({ sessionID: "s", height: 50 });
         expect(options.allowedOrigins).toEqual(["https://pub.example"]);
         expect(options.dangerouslyAllowAllOrigins).toBeUndefined();
         expect(options.allowedBehaviors).toBeUndefined();
+        expect(options.pinning).toBeUndefined();
+    });
+});
+
+describe("sticky pinning", () => {
+    // A close animation that is interrupted by the next ad does not clean up.
+    it("does not carry over to the next format", async () => {
+        const { format } = definitions();
+        Advantage.getInstance().configure({ formats: [format] });
+        const wrapper = createWrapper();
+        wrapper.setAttribute("data-adv-pinning", "sticky");
+        await wrapper.morphIntoFormat("CUSTOM");
+        expect(wrapper.hasAttribute("data-adv-pinning")).toBe(false);
     });
 });
 
