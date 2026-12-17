@@ -63,7 +63,7 @@ window.addEventListener("message", (event) => {
 /** The share of the ad that is inside both the slot and the viewport. */
 const visibleShare = () => {
     const slot = wrapper.getBoundingClientRect();
-    const ad = wrapper.content.getBoundingClientRect();
+    const ad = iframe.getBoundingClientRect();
     const top = Math.max(slot.top, ad.top, 0);
     const bottom = Math.min(slot.bottom, ad.bottom, window.innerHeight);
     return ad.height ? Math.max(0, bottom - top) / ad.height : 0;
@@ -76,7 +76,7 @@ const measure = () => ({
     // The method the browser really uses, and what clips the ad.
     position: getComputedStyle(wrapper.content).position,
     overflow: getComputedStyle(wrapper).overflowY,
-    adTop: wrapper.content.getBoundingClientRect().top,
+    adTop: iframe.getBoundingClientRect().top,
     visible: visibleShare(),
     reportedByPage: reported.page,
     reportedByAd: reported.ad
